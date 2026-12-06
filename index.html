@@ -23,18 +23,41 @@
         body {
           overflow: auto;
         }
+        .brand {
+          opacity: 1 !important;
+        }
       </style></noscript
     >
   </head>
-  <body class="introing">
+  <body class="introing brand-wait">
     <div class="amb" aria-hidden="true">
       <div class="beam" style="--l: 18%; --c: rgba(242, 184, 75, 0.16)"></div>
       <div class="beam" style="--l: 82%; --c: rgba(230, 37, 58, 0.17)"></div>
     </div>
     <div class="intro" id="intro" aria-hidden="true">
-      <div class="igrid" id="igrid"></div>
-      <div class="iflash" id="iflash"></div>
-      <div class="iword" id="iword"></div>
+      <div class="ibg" id="ibg"></div>
+      <div class="istage" id="istage">
+        <div class="ileader" id="ileader">
+          <svg viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="94" />
+            <circle cx="100" cy="100" r="72" />
+            <path d="M100 0v200M0 100h200" />
+          </svg>
+          <div class="isweep" id="isweep"></div>
+          <span class="inum" id="inum">3</span>
+        </div>
+        <div class="itunnel" id="itunnel"></div>
+        <div class="iwarp" id="iwarp"></div>
+        <div class="iflash" id="iflash"></div>
+        <canvas class="ipart" id="ipart"></canvas>
+        <div class="iword" id="iword">
+          <div class="iline" id="iline">
+            THE <span class="r">MCU</span> REEL<span class="ishine" aria-hidden="true">THE MCU REEL</span>
+          </div>
+          <small>Every Marvel Studios film and series</small>
+        </div>
+        <div class="iwhite" id="iwhite"></div>
+      </div>
       <button class="skip" id="skip" type="button">Skip intro</button>
     </div>
 

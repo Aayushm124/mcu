@@ -1,48 +1,133 @@
+/* Opening sequence: film countdown → 3D poster fly-through → flash → particle wordmark → flies into the header logo */
+body.introing {
+  overflow: hidden;
+}
+body.brand-wait .brand {
+  opacity: 0;
+}
+
 .intro {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: #050406;
-  display: grid;
-  grid-template: 100%/100%;
-  place-items: center;
   overflow: hidden;
-  perspective: 1100px;
 }
-.igrid {
-  grid-area: 1/1;
+
+.ibg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, #170e14, #050406 70%);
+}
+/* film grain + vignette over everything */
+.intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.65));
+}
+
+.istage {
+  position: absolute;
+  inset: 0;
   display: grid;
-  gap: 10px;
-  transform: rotate(-7deg);
+  grid-template: 100% / 100%; /* fixed track so oversized layers can't stretch the grid */
+  place-items: center;
+  perspective: 700px;
 }
-.iflash,
-.iword {
-  grid-area: 1/1;
+.istage > * {
+  grid-area: 1 / 1;
+}
+
+/* 1. film leader countdown */
+.ileader {
+  position: relative;
+  width: min(56vmin, 340px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+}
+.ileader svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: rgba(255, 236, 200, 0.5);
+  stroke-width: 1.5;
+}
+.isweep {
+  --a: 0deg;
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  background: conic-gradient(rgba(242, 184, 75, 0.42) var(--a), transparent 0);
+}
+.inum {
+  position: relative;
+  font:
+    clamp(90px, 26vmin, 190px) / 1 Anton,
+    Impact,
+    sans-serif;
+  color: #fff3dc;
+  text-shadow: 0 0 30px rgba(242, 184, 75, 0.6);
+}
+
+/* 2. fly-through */
+.itunnel {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
 }
 .itile {
   --h: 0;
-  border-radius: 8px;
-  opacity: 0;
-  aspect-ratio: 2/3;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--tw);
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  padding: 9%;
   display: flex;
   align-items: flex-end;
-  padding: 9%;
+  opacity: 0;
   color: #fff;
   font:
-    clamp(12px, 1.4vw, 18px)/1.05 Anton,
+    clamp(13px, 1.5vw, 19px) / 1.05 Anton,
     Impact,
     sans-serif;
-  backface-visibility: hidden;
+  will-change: transform, opacity;
   background:
     radial-gradient(circle at 75% 18%, hsla(calc(var(--h) + 40), 95%, 65%, 0.85), transparent 45%),
-    radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1.4px) 0 0/6px 6px,
+    radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1.4px) 0 0 / 6px 6px,
     linear-gradient(160deg, hsl(var(--h), 70%, 38%), hsl(calc(var(--h) - 25), 75%, 12%) 70%);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
 }
+/* speed streaks that grow as the camera accelerates */
+.iwarp {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    transparent 0deg 2.6deg,
+    rgba(255, 240, 215, 0.5) 2.8deg,
+    transparent 3.2deg
+  );
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 16%, #000 72%);
+  mask: radial-gradient(circle at 50% 50%, transparent 16%, #000 72%);
+}
+
+/* 3. flash */
 .iflash {
   width: 140vmax;
   height: 140vmax;
   border-radius: 50%;
   opacity: 0;
+  pointer-events: none;
   background: radial-gradient(
     circle,
     #fff8ea 0,
@@ -51,46 +136,72 @@
     transparent 62%
   );
 }
+.iwhite {
+  width: 100%;
+  height: 100%;
+  background: #fff6e6;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 4. particle wordmark (canvas) and the real text it hands over to */
+.ipart {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .iword {
   position: relative;
-  font:
-    clamp(46px, 11vw, 150px)/1 Anton,
-    Impact,
-    sans-serif;
   color: #fff;
   white-space: nowrap;
+}
+.iline {
+  position: relative;
+  font:
+    clamp(46px, 11vw, 150px) / 1 Anton,
+    Impact,
+    sans-serif;
+  opacity: 0;
+  transform-origin: 50% 50%;
   text-shadow: 0 0 50px rgba(242, 184, 75, 0.55);
 }
-.iword .l {
-  display: inline-block;
-  opacity: 0;
-}
-.iword .r {
+.iline .r {
   color: var(--red);
 }
+.ishine {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-shadow: none;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.95) 50%, transparent 60%) -150% 0 / 250%
+    100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
 .iword small {
-  display: block;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 14px;
   text-align: center;
   font:
     500 clamp(13px, 1.6vw, 18px) Barlow,
     sans-serif;
   color: var(--gold);
   opacity: 0;
-  margin-top: 14px;
-  text-shadow: none;
 }
+
 .skip {
   position: absolute;
   right: 20px;
   bottom: 20px;
-  height: 44px;
+  z-index: 2;
+  min-height: 44px;
   padding: 0 18px;
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: rgba(0, 0, 0, 0.4);
   color: #fff;
   cursor: pointer;
-}
-body.introing {
-  overflow: hidden;
 }
