@@ -9,23 +9,9 @@ const status = (x) => {
   return d === 0 ? 'Out today' : `In ${d} days`;
 };
 
-const chips = (list) =>
-  list.map((y) => `<button class="wchip" data-go="${y.i}" style="--h:${y.hue}">${esc(y.title)}</button>`).join('');
-
-/** The "Watch path" section: what to watch before, and what it leads to. */
-const watchHTML = (x) => `
-  <section class="watch" aria-label="Watch path">
-    <h3>Watch path</h3>
-    <div class="wrow">
-      <span>Watch before</span>
-      ${x.before.length ? `<div class="wchips">${chips(x.before)}</div>` : '<p class="wnone">Nothing required. A great starting point.</p>'}
-    </div>
-    <div class="wrow">
-      <span>Leads to</span>
-      ${x.after.length ? `<div class="wchips">${chips(x.after)}</div>` : '<p class="wnone">Nothing announced after it yet.</p>'}
-    </div>
-    ${x.before.length || x.after.length ? `<button class="pathbtn" data-path="${x.i}">See the road in 3D →</button>` : ''}
-  </section>`;
+/** Button that opens the 3D watch path (only when the title connects to something). */
+const pathButton = (x) =>
+  x.before.length || x.after.length ? `<button class="pathbtn" data-path="${x.i}">See the path</button>` : '';
 
 /** Open the detail panel for title index i. */
 export function openDetail(i) {
@@ -47,7 +33,7 @@ export function openDetail(i) {
         ${prev ? `<button data-go="${prev.i}">← ${esc(prev.title)}</button>` : ''}
         ${next ? `<button data-go="${next.i}">${esc(next.title)} →</button>` : ''}
       </div>
-      ${watchHTML(x)}
+      ${pathButton(x)}
     </div>`;
   const dlg = $('dlg');
   if (!dlg.open) dlg.showModal();

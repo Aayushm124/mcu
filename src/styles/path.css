@@ -1,63 +1,6 @@
-/* Watch path section inside the detail panel */
-.watch {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-.watch h3 {
-  font-size: 22px;
-  margin-bottom: 12px;
-}
-.wrow {
-  display: grid;
-  grid-template-columns: 7.5em minmax(0, 1fr);
-  gap: 8px;
-  margin-bottom: 10px;
-  align-items: start;
-}
-.wrow > span {
-  color: var(--mut);
-  font-size: 14px;
-  padding-top: 7px;
-}
-.wchips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.wchip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  padding: 4px 12px 4px 10px;
-  border-radius: 17px;
-  border: 1px solid var(--line);
-  background: none;
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-}
-.wchip::before {
-  content: '';
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: hsl(var(--h), 75%, 55%);
-  box-shadow: 0 0 8px hsl(var(--h), 75%, 55%);
-}
-.wchip:hover {
-  border-color: var(--gold);
-}
-.wnone {
-  margin: 0;
-  padding-top: 7px;
-  color: var(--mut);
-  font-size: 14px;
-}
+/* "See the path" button in the detail panel */
 .pathbtn {
-  margin-top: 8px;
+  margin-top: 18px;
   min-height: 46px;
   padding: 0 22px;
   border: 0;
@@ -74,15 +17,6 @@
 .pathbtn:hover {
   transform: translateY(-2px);
   box-shadow: 0 14px 36px rgba(230, 37, 58, 0.5);
-}
-@media (max-width: 600px) {
-  .wrow {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-  }
-  .wrow > span {
-    padding-top: 0;
-  }
 }
 
 /* The 3D road */
