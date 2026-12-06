@@ -1,4 +1,5 @@
 import TITLES from '../data/titles.js';
+import CONNECTIONS from '../data/connections.js';
 import { parseDate, today } from './utils.js';
 
 /** All titles, normalised with parsed dates and a search key. */
@@ -15,6 +16,42 @@ export const DATA = TITLES.map((t, i) => {
 });
 
 const byDate = [...DATA].sort((a, b) => a.date - b.date);
+const byTitle = new Map(DATA.map((x) => [x.title, x]));
+const chrono = (a, b) => a.date - b.date;
+
+// Wire up the watch path: before = direct prerequisites, after = titles that build on this one.
+DATA.forEach((x) => {
+  x.before = [];
+  x.after = [];
+});
+for (const [title, prereqs] of Object.entries(CONNECTIONS)) {
+  const x = byTitle.get(title);
+  if (!x) continue;
+  for (const p of prereqs) {
+    const y = byTitle.get(p);
+    if (!y) continue;
+    x.before.push(y);
+    y.after.push(x);
+  }
+}
+DATA.forEach((x) => {
+  x.before.sort(chrono);
+  x.after.sort(chrono);
+});
+
+/** Every title on the road to x (prerequisites of prerequisites…), in release order. */
+export const ancestors = (x) => {
+  const seen = new Set();
+  const walk = (t) =>
+    t.before.forEach((p) => {
+      if (!seen.has(p)) {
+        seen.add(p);
+        walk(p);
+      }
+    });
+  walk(x);
+  return [...seen].sort(chrono);
+};
 
 /** Titles for the current filter: 'all', 'film' or 'series'. */
 export const pool = (type) => DATA.filter((x) => type === 'all' || x.type === type);

@@ -70,7 +70,7 @@ export function initSearch({ onOpen }) {
     input.focus();
   });
   document.addEventListener('keydown', (e) => {
-    const dialogOpen = $('dlg').open;
+    const dialogOpen = $('dlg').open || document.body.classList.contains('pathing');
     if (e.key === '/' && document.activeElement !== input && !dialogOpen) {
       e.preventDefault();
       input.focus();

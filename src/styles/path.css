@@ -1,0 +1,313 @@
+/* Watch path section inside the detail panel */
+.watch {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.watch h3 {
+  font-size: 22px;
+  margin-bottom: 12px;
+}
+.wrow {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+  align-items: start;
+}
+.wrow > span {
+  color: var(--mut);
+  font-size: 14px;
+  padding-top: 7px;
+}
+.wchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 4px 12px 4px 10px;
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  background: none;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.wchip::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: hsl(var(--h), 75%, 55%);
+  box-shadow: 0 0 8px hsl(var(--h), 75%, 55%);
+}
+.wchip:hover {
+  border-color: var(--gold);
+}
+.wnone {
+  margin: 0;
+  padding-top: 7px;
+  color: var(--mut);
+  font-size: 14px;
+}
+.pathbtn {
+  margin-top: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 23px;
+  background: linear-gradient(135deg, var(--red), #ff7a3d);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(230, 37, 58, 0.35);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.pathbtn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 36px rgba(230, 37, 58, 0.5);
+}
+@media (max-width: 600px) {
+  .wrow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .wrow > span {
+    padding-top: 0;
+  }
+}
+
+/* The 3D road */
+body.pathing {
+  overflow: hidden;
+}
+.path {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: none;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 50% 62%, rgba(242, 184, 75, 0.12), transparent 55%),
+    radial-gradient(ellipse at 50% 120%, rgba(230, 37, 58, 0.25), transparent 60%), #060508;
+}
+.path.on {
+  display: flex;
+}
+
+.phead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 18px max(4vw, 16px) 0;
+}
+.phead h2 {
+  font-size: clamp(26px, 4vw, 44px);
+}
+.phead h2 em {
+  font-style: normal;
+  color: var(--gold);
+}
+.phead p {
+  margin: 6px 0 0;
+  color: var(--mut);
+  max-width: 60ch;
+}
+.pctrl {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.pctrl .x {
+  position: static;
+}
+
+.seg {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+.seg[hidden] {
+  display: none;
+}
+.seg button {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 19px;
+  background: none;
+  color: var(--mut);
+  cursor: pointer;
+}
+.seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.pstage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  perspective: 1300px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.pstage:active {
+  cursor: grabbing;
+}
+.pstage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ptrack {
+  --rx: 8deg;
+  --ry: 0deg;
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.5s ease-out;
+}
+.pc {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+  transition:
+    transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.5s;
+}
+.pin {
+  position: relative;
+  transform-style: preserve-3d;
+}
+.pc .card {
+  width: var(--pw);
+  cursor: pointer;
+  transition:
+    box-shadow 0.4s,
+    filter 0.4s;
+}
+.pc:not(.focus) .card {
+  filter: brightness(0.7);
+}
+.pc.focus .card {
+  box-shadow:
+    0 0 0 3px var(--gold),
+    0 30px 90px rgba(242, 184, 75, 0.35);
+}
+.pc.now .card {
+  box-shadow:
+    0 0 0 3px var(--gold),
+    0 0 0 9px rgba(242, 184, 75, 0.18),
+    0 30px 90px rgba(242, 184, 75, 0.4);
+}
+.pc.after.focus .card {
+  box-shadow:
+    0 0 0 3px #ff6b7d,
+    0 30px 90px rgba(230, 37, 58, 0.4);
+}
+.pc .tag {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 12px;
+  padding: 3px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pc.before .tag {
+  color: var(--gold);
+}
+.pc.now .tag {
+  background: var(--gold);
+  color: #111;
+}
+.pc.after .tag {
+  color: #ff8a96;
+}
+
+.pfoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px 18px;
+}
+.pfoot strong {
+  min-width: 0;
+  max-width: 40ch;
+  font:
+    20px/1.1 Anton,
+    Impact,
+    sans-serif;
+  font-weight: 400;
+  text-align: center;
+}
+.pnav,
+.pbtn {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+}
+.pnav {
+  width: 44px;
+  border-radius: 50%;
+  font-size: 18px;
+}
+.pnav:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.pbtn {
+  padding: 0 18px;
+  border-radius: 22px;
+}
+.pbtn:hover,
+.pnav:not(:disabled):hover {
+  border-color: var(--gold);
+}
+.pbtn[hidden] {
+  display: none;
+}
+.pfoot .hint {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  text-align: center;
+  color: var(--mut);
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .pfoot strong {
+    flex-basis: calc(100% - 120px);
+    font-size: 17px;
+  }
+  .pfoot .hint {
+    display: none;
+  }
+}

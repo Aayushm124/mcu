@@ -7,6 +7,7 @@ An unofficial fan index of every Marvel Studios film and Disney+ series, from *I
 - **Animated intro (anime.js)**: a flip-book wall of poster tiles zooms and shuffles, bursts into a projector flash and lands on the title. You can skip it with a click, Esc or the Skip button, or replay it from the footer.
 - **Floating pile**: a random 12 posters float in an overlapping, tilted pile with depth and mouse parallax. Back cards are smaller and darker. The pile is reshuffled on every visit.
 - **Search that pulls titles forward**: type a title, hero, actor or director. Matches fly to the centre, with the best match largest, while everything else blurs away. Search covers all titles, not only the 12 in the pile.
+- **Watch path**: every title's detail panel lists what to **watch before** it and what it **leads to**. Click **See the road in 3D** to open the road: cards stand in 3D depth along a glowing string, gold on the way in and red on the way out, with pulses moving forward. You can drag, scroll or use the arrow keys to travel it, switch between *Essentials* (direct prerequisites) and *Full road* (everything leading up to it), and make any card the new destination.
 - **Detail panel**: release date, phase, director, cast, synopsis and previous/next navigation through the release timeline.
 - **Archive**: the full list, sortable by phase, newest first or A–Z, with Movies / Series filters and a "Next up" countdown.
 - **Keyboard**: `/` to search, `Enter` to open the top match, `Esc` to clear.
@@ -33,12 +34,14 @@ npm run format    # format the code with Prettier
 ├── src/
 │   ├── main.js                # wires everything together
 │   ├── data/
-│   │   └── titles.js          # all films and series: edit here to add titles
+│   │   ├── titles.js          # all films and series: edit here to add titles
+│   │   └── connections.js     # what to watch before each title
 │   ├── lib/
 │   │   ├── data.js            # normalises titles, filters, timeline helpers
 │   │   ├── state.js           # shared app state
 │   │   └── utils.js           # DOM, escaping, dates, seeded random
 │   ├── components/
+│   │   ├── path.js            # 3D watch-path road with the glowing string
 │   │   ├── intro.js           # anime.js opening sequence and page reveal
 │   │   ├── pile.js            # floating pile layout, parallax, search placement
 │   │   ├── search.js          # ranking and search UI
@@ -51,7 +54,7 @@ npm run format    # format the code with Prettier
 │       ├── main.css           # imports every stylesheet below
 │       ├── base.css           # colour tokens, typography, resets
 │       ├── ambient.css  intro.css  header.css  hero.css
-│       └── card.css  pile.css  archive.css  dialog.css  footer.css
+│       └── card.css  pile.css  archive.css  dialog.css  footer.css  path.css
 ├── .github/workflows/deploy.yml   # builds and deploys to GitHub Pages
 ├── vite.config.js
 └── package.json
@@ -67,6 +70,16 @@ Open `src/data/titles.js` and add an object:
 ```
 
 `type` is `"film"` or `"series"`. `hue` (0–360) sets the colour of the generated poster. Titles with a future `release` date are marked "Coming soon" automatically, and the nearest one appears in the "Next up" countdown.
+
+## Editing the watch path
+
+In `src/data/connections.js`, each title lists the titles to watch before it:
+
+```js
+'Avengers: Endgame': ['Avengers: Infinity War', 'Ant-Man and the Wasp', 'Captain Marvel'],
+```
+
+"Leads to" is built automatically from these lists, and *Full road* follows them all the way back.
 
 ## Deploying to GitHub Pages
 
