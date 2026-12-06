@@ -4,6 +4,8 @@ An unofficial fan index of every Marvel Studios film and Disney+ series, from *I
 
 ## Features
 
+- **Animated intro (anime.js)**: on every visit, a flip-book of poster tiles zooms and shuffles, bursts into a projector flash and lands on the title. You can skip it with a click, Esc or the Skip button, or replay it from the footer.
+- **Atmosphere**: sweeping spotlight beams, film grain, a staggered headline reveal and cards that spring into the pile.
 - **Floating pile**: 12 poster cards drift in an overlapping, tilted pile with depth and mouse parallax. A different random dozen is picked on every page load.
 - **Search that pulls titles forward**: type a title, hero, actor or director. Matches fly out of the pile to the centre, with the best match largest, while the rest blur away. Search covers all 62 titles, not only the 12 in the pile.
 - **Detail panel**: release date, phase, director or lead creative, cast, a short synopsis, and previous/next release navigation.
@@ -12,7 +14,7 @@ An unofficial fan index of every Marvel Studios film and Disney+ series, from *I
 
 ## Run it
 
-It's a single self-contained `index.html` with no build step and no dependencies apart from Google Fonts. Open it in a browser, or serve the folder:
+It's a single self-contained `index.html` with no build step and no dependencies apart from Google Fonts and anime.js 3.2.2 (from cdnjs). Open it in a browser, or serve the folder:
 
 ```bash
 npx serve .

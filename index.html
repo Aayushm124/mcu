@@ -23,7 +23,32 @@ button,input,select{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="introing">
+
+<style>
+.amb{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 50% 120%,rgba(230,37,58,.14),transparent 60%)}
+.beam{position:absolute;top:-30vh;left:var(--l);width:70vw;height:170vh;margin-left:-35vw;transform-origin:50% 0;background:conic-gradient(from 180deg at 50% 0,transparent 168deg,var(--c) 177deg,rgba(255,244,222,.16) 180deg,var(--c) 183deg,transparent 192deg);filter:blur(6px)}
+.amb::after{content:"";position:absolute;inset:-50%;opacity:.07;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain .9s steps(4) infinite}
+@keyframes grain{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+.intro{position:fixed;inset:0;z-index:1000;background:#050406;display:grid;grid-template:100%/100%;place-items:center;overflow:hidden;perspective:1100px}
+.igrid{grid-area:1/1;display:grid;gap:10px;transform:rotate(-7deg)}
+.iflash,.iword{grid-area:1/1}
+.itile{--h:0;border-radius:8px;opacity:0;aspect-ratio:2/3;display:flex;align-items:flex-end;padding:9%;color:#fff;font:clamp(12px,1.4vw,18px)/1.05 Anton,Impact,sans-serif;backface-visibility:hidden;
+ background:radial-gradient(circle at 75% 18%,hsla(calc(var(--h) + 40),95%,65%,.85),transparent 45%),radial-gradient(rgba(255,255,255,.14) 1px,transparent 1.4px) 0 0/6px 6px,linear-gradient(160deg,hsl(var(--h),70%,38%),hsl(calc(var(--h) - 25),75%,12%) 70%)}
+.iflash{width:140vmax;height:140vmax;border-radius:50%;opacity:0;background:radial-gradient(circle,#fff8ea 0,rgba(242,184,75,.75) 18%,rgba(230,37,58,.25) 38%,transparent 62%)}
+.iword{position:relative;font:clamp(46px,11vw,150px)/1 Anton,Impact,sans-serif;color:#fff;white-space:nowrap;text-shadow:0 0 50px rgba(242,184,75,.55)}
+.iword .l{display:inline-block;opacity:0}.iword .r{color:var(--red)}
+.iword small{display:block;text-align:center;font:500 clamp(13px,1.6vw,18px) Barlow,sans-serif;color:var(--gold);opacity:0;margin-top:14px;text-shadow:none}
+.skip{position:absolute;right:20px;bottom:20px;height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.4);color:#fff;cursor:pointer}
+body.introing{overflow:hidden}
+</style>
+<div class="amb" aria-hidden="true"><div class="beam" style="--l:18%;--c:rgba(242,184,75,.16)"></div><div class="beam" style="--l:82%;--c:rgba(230,37,58,.17)"></div></div>
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="igrid" id="igrid"></div>
+  <div class="iflash" id="iflash"></div>
+  <div class="iword" id="iword"></div>
+  <button class="skip" id="skip" type="button">Skip intro</button>
+</div>
 
 <style>
 .top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:12px max(5vw,16px);background:rgba(11,10,13,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -62,6 +87,8 @@ button,input,select{font:inherit;color:inherit}
 .hero p{margin:6px 0 0;color:var(--mut);max-width:60ch}
 .next{border:1px solid var(--line);border-radius:14px;padding:12px 18px;background:linear-gradient(135deg,rgba(230,37,58,.18),transparent);cursor:pointer;text-align:left}
 .next small{display:block;color:var(--mut);font-size:13px}
+.next{animation:glow 3s ease-in-out infinite}@keyframes glow{50%{box-shadow:0 0 0 1px rgba(242,184,75,.5),0 0 34px rgba(242,184,75,.22)}}
+.hero h1 .w{display:inline-block}
 .next strong{font:24px Anton,Impact,sans-serif;font-weight:400;color:var(--gold);white-space:nowrap}
 </style>
 <section class="hero">
@@ -93,6 +120,8 @@ button,input,select{font:inherit;color:inherit}
  radial-gradient(rgba(255,255,255,.14) 1px,transparent 1.4px) 0 0/7px 7px,
  linear-gradient(160deg,hsl(var(--h),70%,38%),hsl(calc(var(--h) - 25),75%,12%) 70%);
  box-shadow:0 14px 34px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.1)}
+.card::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.3) 50%,transparent 65%);transform:translateX(-130%);transition:transform .8s;pointer-events:none}
+.card:hover::after,.card:focus-visible::after,.fl.hero .card::after{transform:translateX(130%)}
 .grid .card{transition:transform .3s,box-shadow .3s}
 .grid .card:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(0,0,0,.7),0 0 0 2px var(--gold)}
 .card .yr{position:absolute;top:7cqi;left:8cqi;font:max(11px,7.5cqi)/1 Barlow;font-weight:600;opacity:.85}
@@ -147,9 +176,10 @@ footer p{margin:0 0 6px;max-width:80ch}
 </style>
 <footer class="band">
   <p>An unofficial fan index of Marvel Studios releases, current to December 2026. Poster tiles are original designs, not studio artwork. Upcoming dates can change.</p>
-  <p>Press <b>/</b> to search, <b>Enter</b> to open the top match, <b>Esc</b> to clear.</p>
+  <p>Press <b>/</b> to search, <b>Enter</b> to open the top match, <b>Esc</b> to clear. <button class="chip" id="replay" type="button">Replay intro</button></p>
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
 <script>
 {
 // [title, release date, M/S, phase, director or showrunner, lead cast, synopsis, hue]
@@ -240,10 +270,11 @@ function renderWall(){
   let feat=all.slice().sort((a,b)=>rnd(a.i,11)-rnd(b.i,11)).slice(0,PILE);
   feat.sort((a,b)=>rnd(a.i,9)-rnd(b.i,9));
   const p=feat.concat(all.filter(x=>!feat.includes(x)));
-  $('cloud').innerHTML=p.map((x,k)=>`<div class="fl${k<feat.length?'':' extra'}" data-f="${x.i}"><div class="bob" style="--bd:${(5+rnd(x.i,3)*4).toFixed(2)}s;--bdl:-${(rnd(x.i,4)*6).toFixed(2)}s">${card(x)}</div></div>`).join('');
+  $('cloud').innerHTML=p.map((x,k)=>`<div class="fl${k<feat.length?'':' extra'}" data-f="${x.i}"><div class="in"><div class="bob" style="--bd:${(5+rnd(x.i,3)*4).toFixed(2)}s;--bdl:-${(rnd(x.i,4)*6).toFixed(2)}s">${card(x)}</div></div></div>`).join('');
   nodes=p.map((x,k)=>({x,feat:k<feat.length,el:$('cloud').querySelector(`[data-f="${x.i}"]`)}));
   $('count').textContent=all.length;
   layout();
+  if(revealed)pileIn();
 }
 function setPos(el,x,y,w,z,r,zi){const s=el.style;s.setProperty('--x',x+'px');s.setProperty('--y',y+'px');s.setProperty('--w',w+'px');s.setProperty('--z',z);s.setProperty('--r',r+'deg');s.setProperty('--zi',zi)}
 function layout(){
@@ -273,7 +304,7 @@ function placeHits(){
   const m=hits.length-1;
   hits.forEach((x,k)=>{
     const o=nodes.find(n=>n.x===x);if(!o)return;o.el.classList.add('hit');o.el.classList.toggle('hero',k===0);
-    if(k===0){setPos(o.el,cx-hw/2,cy-hw*.75,hw,1,0,140);return}
+    if(k===0){setPos(o.el,cx-hw/2,cy-hw*.75,hw,1,0,140);if(A&&!calm&&o.el.dataset.pop!==String(x.i)){o.el.dataset.pop=x.i;A({targets:o.el.firstChild,scale:[.8,1],duration:900,easing:'easeOutElastic(1,.6)'})}return}
     const side=k%2?-1:1,j=Math.floor((k-1)/2),ns=side<0?Math.ceil(m/2):Math.floor(m/2);
     const gap=Math.min(sw*1.25,(vh-sw*1.5)/Math.max(1,ns-1));
     let px=cx+side*(hw/2+sw*.15+(j%2)*sw*.6)-(side<0?sw:0),y=cy+(j-(ns-1)/2)*gap-sw*.75;
@@ -310,7 +341,7 @@ let hits=[];
 function search(){
   const raw=$('q').value.trim(),q=raw.toLowerCase(),cl=$('cloud');
   $('sbox').classList.toggle('has',!!raw);
-  nodes.forEach(o=>{o.el.classList.remove('hit','hero');const b=o.base;if(b)setPos(o.el,b.x,b.y,b.w,b.z,b.r,b.zi)});
+  nodes.forEach(o=>{o.el.classList.remove('hit','hero');delete o.el.dataset.pop;const b=o.base;if(b)setPos(o.el,b.x,b.y,b.w,b.z,b.r,b.zi)});
   if(!q){cl.classList.remove('searching');hits=[];$('lead').innerHTML='';return}
   hits=pool().map(x=>({x,s:score(x,q)})).filter(o=>o.s).sort((a,b)=>b.s-a.s||a.x.d-b.x.d).slice(0,9).map(o=>o.x);
   cl.classList.add('searching');
@@ -360,7 +391,68 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!$('dlg').open&&$('q').value){$('q').value='';search()}
 });
 
-renderWall();renderGrid();renderNext();ro.observe(cloudEl);
+
+// ---------- anime.js effects ----------
+const A=typeof anime==='function'?anime:null;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let revealed=false;
+function pileIn(){
+  if(!A||calm)return;
+  const W=cloudEl.clientWidth,H=cloudEl.clientHeight;
+  const F=nodes.filter(o=>o.feat);
+  A.remove(F.map(o=>o.el.firstChild));
+  A({targets:F.map(o=>o.el.firstChild),
+    translateX:(el,i)=>[W/2-F[i].base.x-F[i].base.w/2,0],
+    translateY:(el,i)=>[H*.35-F[i].base.y,0],
+    scale:[.15,1],rotate:(el,i)=>[(i%2?1:-1)*(30+i*6),0],opacity:[0,1],
+    delay:A.stagger(70,{start:150}),duration:1500,easing:'easeOutElastic(1,.7)'});
+}
+function reveal(){
+  if(revealed)return;revealed=true;document.body.classList.remove('introing');
+  if(!A||calm)return;
+  A({targets:'.hero h1 .w',translateY:[60,0],rotate:[6,0],opacity:[0,1],delay:A.stagger(55),duration:1100,easing:'easeOutExpo'});
+  A({targets:['.hero p','#next','.top'],translateY:[20,0],opacity:[0,1],delay:A.stagger(120,{start:350}),duration:900,easing:'easeOutQuad'});
+  pileIn();
+}
+{const h1=document.querySelector('.hero h1');h1.innerHTML=h1.textContent.split(' ').map(w=>`<span class="w">${esc(w)}</span>`).join(' ')}
+if(A&&!calm){
+  document.querySelectorAll('.beam').forEach((b,k)=>A({targets:b,rotate:k?[18,-14]:[-16,14],duration:k?9000:7000,direction:'alternate',loop:true,easing:'easeInOutSine'}));
+}
+let shuffle=null,tl=null;
+function endIntro(){
+  clearInterval(shuffle);if(tl)tl.pause();
+  const el=$('intro');el.style.display='none';reveal();
+}
+function playIntro(){
+  const el=$('intro');
+  if(!A||calm){endIntro();return}
+  revealed=false;document.body.classList.add('introing');el.style.display='';el.style.opacity=1;
+  const vw=innerWidth,vh=innerHeight,cols=vw<600?4:7,tw=vw*1.3/cols,rows=Math.ceil(vh*1.35/(tw*1.5+10))+1;
+  const g=$('igrid');g.style.gridTemplateColumns=`repeat(${cols},${tw-10}px)`;g.style.opacity=1;
+  const pick=()=>DATA[Math.floor(Math.random()*DATA.length)];
+  g.innerHTML=Array.from({length:cols*rows},()=>{const x=pick();return`<div class="itile" style="--h:${x.h}">${esc(x.t)}</div>`}).join('');
+  const word='THE MCU REEL';
+  $('iword').innerHTML=[...word].map((c,k)=>c===' '?' ':`<span class="l${k>=4&&k<=6?' r':''}">${c}</span>`).join('')+'<small>Every Marvel Studios film and series</small>';
+  const tiles=g.children;
+  tl=A.timeline({easing:'easeOutExpo',complete:endIntro});
+  g.style.transform='rotate(-7deg)';
+  tl.add({targets:tiles,opacity:[0,1],rotateY:[100,0],scale:[.5,1],delay:A.stagger(22,{grid:[cols,rows],from:'center'}),duration:600})
+    .add({targets:g,scale:[1,1.55],rotate:[-7,-3],duration:1700,easing:'easeInQuad',
+      begin:()=>{shuffle=setInterval(()=>{for(let k=0;k<5;k++){const t=tiles[Math.floor(Math.random()*tiles.length)],x=pick();t.style.setProperty('--h',x.h);t.textContent=x.t;A({targets:t,rotateY:[90,0],duration:260,easing:'easeOutQuad'})}},60)}},'-=350')
+    .add({targets:tiles,opacity:0,scale:.2,rotateY:-90,delay:A.stagger(12,{grid:[cols,rows],from:'center'}),duration:500,easing:'easeInBack',begin:()=>clearInterval(shuffle)},'-=450')
+    .add({targets:'#iflash',opacity:[0,1,0],scale:[.2,1.4],duration:900,easing:'easeOutQuad'},'-=350')
+    .add({targets:'#iword .l',opacity:[0,1],translateY:[90,0],rotateX:[-100,0],scale:[1.6,1],delay:A.stagger(45),duration:900,easing:'easeOutElastic(1,.75)'},'-=750')
+    .add({targets:'#iword small',opacity:[0,1],translateY:[12,0],duration:500,easing:'easeOutQuad'},'-=500')
+    .add({targets:'#iword',scale:[1,1.06],duration:800,easing:'linear'},'-=200')
+    .add({targets:'#intro',opacity:[1,0],duration:650,easing:'easeInOutQuad',begin:reveal});
+}
+$('skip').addEventListener('click',endIntro);
+$('intro').addEventListener('click',e=>{if(e.target.id!=='skip')endIntro()});
+$('replay').addEventListener('click',()=>{scrollTo({top:0,behavior:'instant'});playIntro()});
+document.addEventListener('keydown',e=>{if(document.body.classList.contains('introing')&&(e.key==='Escape'||e.key===' '||e.key==='Enter')){e.preventDefault();endIntro()}},true);
+const gridIO=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting&&A&&!calm){A({targets:'#grid .card',opacity:[0,1],translateY:[40,0],delay:A.stagger(18),duration:700,easing:'easeOutCubic'});gridIO.disconnect()}})},{threshold:.05});
+gridIO.observe($('grid'));
+renderWall();renderGrid();renderNext();ro.observe(cloudEl);playIntro();
 }
 </script>
 </body>
