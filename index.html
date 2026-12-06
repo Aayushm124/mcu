@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="An unofficial fan index of every Marvel Studios film and Disney+ series, with a floating poster pile and animated search."
+    />
+    <title>The MCU Reel</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <noscript
+      ><style>
+        .intro {
+          display: none;
+        }
+        body {
+          overflow: auto;
+        }
+      </style></noscript
+    >
+  </head>
+  <body class="introing">
+    <div class="amb" aria-hidden="true">
+      <div class="beam" style="--l: 18%; --c: rgba(242, 184, 75, 0.16)"></div>
+      <div class="beam" style="--l: 82%; --c: rgba(230, 37, 58, 0.17)"></div>
+    </div>
+    <div class="intro" id="intro" aria-hidden="true">
+      <div class="igrid" id="igrid"></div>
+      <div class="iflash" id="iflash"></div>
+      <div class="iword" id="iword"></div>
+      <button class="skip" id="skip" type="button">Skip intro</button>
+    </div>
+
+    <header class="top">
+      <div class="brand">THE <b>MCU</b> REEL</div>
+      <label class="sbox" id="sbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-4-4" />
+        </svg>
+        <input
+          id="q"
+          type="search"
+          placeholder="Search a title, hero, actor or director"
+          autocomplete="off"
+          aria-label="Search movies and series"
+        />
+        <kbd>/</kbd>
+        <button class="clr" id="clr" type="button" aria-label="Clear search">×</button>
+      </label>
+      <div class="chips" role="group" aria-label="Type">
+        <button class="chip" data-t="all" aria-pressed="true">All</button>
+        <button class="chip" data-t="film" aria-pressed="false">Movies</button>
+        <button class="chip" data-t="series" aria-pressed="false">Series</button>
+      </div>
+      <p class="lead" id="lead" aria-live="polite"></p>
+    </header>
+
+    <section class="hero">
+      <div>
+        <h1>Every Marvel Studios film and series, in one pile</h1>
+        <p>
+          <span id="count">—</span> titles from <em>Iron Man</em> (2008) to what's next. A random dozen float below,
+          reshuffled every visit; search to pull any title forward. Hover a poster to lift it out, click it for details.
+        </p>
+      </div>
+      <button class="next" id="next" type="button"></button>
+    </section>
+
+    <section class="cloud" id="cloud" aria-label="Floating pile of posters"></section>
+
+    <section class="band" id="archive">
+      <div class="arch-h">
+        <h2>The full archive</h2>
+        <label
+          >Sort
+          <select id="sort">
+            <option value="phase">By phase</option>
+            <option value="new">Newest first</option>
+            <option value="az">A–Z</option>
+          </select></label
+        >
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <dialog id="dlg" aria-labelledby="dt"><div class="dl" id="dlc"></div></dialog>
+
+    <footer class="band">
+      <p>
+        An unofficial fan index of Marvel Studios releases, current to December 2026. Poster tiles are original designs,
+        not studio artwork. Upcoming dates can change.
+      </p>
+      <p>
+        Press <b>/</b> to search, <b>Enter</b> to open the top match, <b>Esc</b> to clear.
+        <button class="chip" id="replay" type="button">Replay intro</button>
+      </p>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

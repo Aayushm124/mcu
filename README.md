@@ -1,0 +1,79 @@
+# The MCU Reel
+
+An unofficial fan index of every Marvel Studios film and Disney+ series, from *Iron Man* (2008) to *Avengers: Secret Wars* (2027), current to December 2026.
+
+## Features
+
+- **Animated intro (anime.js)**: a flip-book wall of poster tiles zooms and shuffles, bursts into a projector flash and lands on the title. You can skip it with a click, Esc or the Skip button, or replay it from the footer.
+- **Floating pile**: a random 12 posters float in an overlapping, tilted pile with depth and mouse parallax. Back cards are smaller and darker. The pile is reshuffled on every visit.
+- **Search that pulls titles forward**: type a title, hero, actor or director. Matches fly to the centre, with the best match largest, while everything else blurs away. Search covers all titles, not only the 12 in the pile.
+- **Detail panel**: release date, phase, director, cast, synopsis and previous/next navigation through the release timeline.
+- **Archive**: the full list, sortable by phase, newest first or A–Z, with Movies / Series filters and a "Next up" countdown.
+- **Keyboard**: `/` to search, `Enter` to open the top match, `Esc` to clear.
+- Respects `prefers-reduced-motion`.
+
+## Getting started
+
+Requires Node.js 18 or later.
+
+```bash
+npm install
+npm run dev       # start the dev server at http://localhost:5173
+npm run build     # production build into dist/
+npm run preview   # serve the production build
+npm run format    # format the code with Prettier
+```
+
+## Project structure
+
+```
+├── index.html                 # page markup (Vite entry)
+├── public/
+│   └── favicon.svg
+├── src/
+│   ├── main.js                # wires everything together
+│   ├── data/
+│   │   └── titles.js          # all films and series: edit here to add titles
+│   ├── lib/
+│   │   ├── data.js            # normalises titles, filters, timeline helpers
+│   │   ├── state.js           # shared app state
+│   │   └── utils.js           # DOM, escaping, dates, seeded random
+│   ├── components/
+│   │   ├── intro.js           # anime.js opening sequence and page reveal
+│   │   ├── pile.js            # floating pile layout, parallax, search placement
+│   │   ├── search.js          # ranking and search UI
+│   │   ├── detail.js          # detail dialog
+│   │   ├── archive.js         # archive grid and sorting
+│   │   ├── nextUp.js          # countdown card
+│   │   ├── ambient.js         # swaying spotlight beams
+│   │   └── card.js            # poster card markup
+│   └── styles/
+│       ├── main.css           # imports every stylesheet below
+│       ├── base.css           # colour tokens, typography, resets
+│       ├── ambient.css  intro.css  header.css  hero.css
+│       └── card.css  pile.css  archive.css  dialog.css  footer.css
+├── .github/workflows/deploy.yml   # builds and deploys to GitHub Pages
+├── vite.config.js
+└── package.json
+```
+
+## Adding or editing a title
+
+Open `src/data/titles.js` and add an object:
+
+```js
+{ "title": "Blade", "release": "2027-11-05", "type": "film", "phase": 6,
+  "director": "TBA", "cast": "Mahershala Ali", "synopsis": "Your own one-line summary.", "hue": 0 },
+```
+
+`type` is `"film"` or `"series"`. `hue` (0–360) sets the colour of the generated poster. Titles with a future `release` date are marked "Coming soon" automatically, and the nearest one appears in the "Next up" countdown.
+
+## Deploying to GitHub Pages
+
+The workflow in `.github/workflows/deploy.yml` builds and publishes the site on every push to `main`. To turn it on once, open the repo's **Settings → Pages** and set **Source** to **GitHub Actions**. The site then goes live at `https://<user>.github.io/<repo>/`.
+
+## Notes
+
+- Poster tiles are original generated designs, not studio artwork. No Marvel logos are used.
+- Upcoming release dates can change.
+- This is a fan project and is not affiliated with Marvel or Disney.

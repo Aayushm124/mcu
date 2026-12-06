@@ -1,0 +1,50 @@
+.arch-h {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.arch-h h2 {
+  font-size: clamp(28px, 3.5vw, 40px);
+}
+.arch-h select {
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg2);
+  padding: 0 12px;
+  font-size: 16px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+  max-width: 1240px;
+}
+.grid .card {
+  width: auto;
+}
+.phase-h {
+  grid-column: 1/-1;
+  font:
+    20px Anton,
+    Impact,
+    sans-serif;
+  color: var(--gold);
+  margin-top: 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.grid .card {
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s;
+}
+.grid .card:hover {
+  transform: translateY(-6px);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.7),
+    0 0 0 2px var(--gold);
+}

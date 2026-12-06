@@ -1,0 +1,96 @@
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #050406;
+  display: grid;
+  grid-template: 100%/100%;
+  place-items: center;
+  overflow: hidden;
+  perspective: 1100px;
+}
+.igrid {
+  grid-area: 1/1;
+  display: grid;
+  gap: 10px;
+  transform: rotate(-7deg);
+}
+.iflash,
+.iword {
+  grid-area: 1/1;
+}
+.itile {
+  --h: 0;
+  border-radius: 8px;
+  opacity: 0;
+  aspect-ratio: 2/3;
+  display: flex;
+  align-items: flex-end;
+  padding: 9%;
+  color: #fff;
+  font:
+    clamp(12px, 1.4vw, 18px)/1.05 Anton,
+    Impact,
+    sans-serif;
+  backface-visibility: hidden;
+  background:
+    radial-gradient(circle at 75% 18%, hsla(calc(var(--h) + 40), 95%, 65%, 0.85), transparent 45%),
+    radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1.4px) 0 0/6px 6px,
+    linear-gradient(160deg, hsl(var(--h), 70%, 38%), hsl(calc(var(--h) - 25), 75%, 12%) 70%);
+}
+.iflash {
+  width: 140vmax;
+  height: 140vmax;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    #fff8ea 0,
+    rgba(242, 184, 75, 0.75) 18%,
+    rgba(230, 37, 58, 0.25) 38%,
+    transparent 62%
+  );
+}
+.iword {
+  position: relative;
+  font:
+    clamp(46px, 11vw, 150px)/1 Anton,
+    Impact,
+    sans-serif;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow: 0 0 50px rgba(242, 184, 75, 0.55);
+}
+.iword .l {
+  display: inline-block;
+  opacity: 0;
+}
+.iword .r {
+  color: var(--red);
+}
+.iword small {
+  display: block;
+  text-align: center;
+  font:
+    500 clamp(13px, 1.6vw, 18px) Barlow,
+    sans-serif;
+  color: var(--gold);
+  opacity: 0;
+  margin-top: 14px;
+  text-shadow: none;
+}
+.skip {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  cursor: pointer;
+}
+body.introing {
+  overflow: hidden;
+}

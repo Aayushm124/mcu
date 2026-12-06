@@ -1,0 +1,91 @@
+/* The floating pile.
+   .fl   = positioned wrapper (--x, --y, --z depth, --zi stacking, parallax via --mx/--my)
+   .in   = animated by anime.js (entrance, search pop)
+   .bob  = gentle CSS float
+   .card = the poster itself (--w width, --r tilt) */
+.cloud {
+  --mx: 0;
+  --my: 0;
+  position: relative;
+  min-height: 480px;
+  margin: 8px max(3vw, 10px) 24px;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(242, 184, 75, 0.07), transparent 65%);
+  transition: background 0.5s;
+}
+.cloud.searching {
+  background: radial-gradient(ellipse at 50% var(--cy, 50%), rgba(242, 184, 75, 0.2), transparent 55%);
+}
+
+.fl {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--zi, 1);
+  transform: translate3d(calc(var(--x) + var(--mx) * var(--z) * 24px), calc(var(--y) + var(--my) * var(--z) * 18px), 0);
+  filter: brightness(calc(0.55 + 0.45 * var(--z)));
+  transition:
+    transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.5s,
+    filter 0.5s;
+}
+
+.bob {
+  animation: bob var(--bd, 6s) ease-in-out var(--bdl, 0s) infinite alternate;
+}
+@keyframes bob {
+  from {
+    transform: translateY(-7px) rotate(-0.6deg);
+  }
+  to {
+    transform: translateY(7px) rotate(0.6deg);
+  }
+}
+
+.fl .card {
+  width: var(--w);
+  transform: rotate(var(--r));
+  transition:
+    transform 0.35s,
+    box-shadow 0.35s,
+    width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* hover lifts a card to the top */
+.fl:hover,
+.fl:focus-within {
+  z-index: 150 !important;
+  filter: none;
+}
+.fl:hover .card,
+.fl .card:focus-visible {
+  transform: rotate(0) scale(1.12);
+  box-shadow:
+    0 26px 60px rgba(0, 0, 0, 0.8),
+    0 0 0 2px var(--gold);
+}
+
+/* search: everything fades except matches */
+.cloud.searching .fl {
+  opacity: 0.1;
+  filter: blur(5px) grayscale(0.6);
+  pointer-events: none;
+}
+.cloud.searching .fl.hit {
+  opacity: 1;
+  filter: none;
+  pointer-events: auto;
+}
+.fl.extra:not(.hit) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.fl.hit .card {
+  transform: rotate(calc(var(--r) * 0.4));
+}
+.fl.hero .card {
+  transform: rotate(0);
+  box-shadow:
+    0 0 0 3px var(--gold),
+    0 30px 80px rgba(242, 184, 75, 0.35);
+}

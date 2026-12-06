@@ -1,0 +1,63 @@
+/* Design notes
+   VOICE: a night at the cinema, loud titles, quiet facts
+   IDEA: a theatre lobby wall of poster tiles drifting past like film reels
+   PICTURE: a scattered, overlapping pile of floating poster tiles; search pulls matches to the front
+   COLOUR and TYPE: theatre black, screen-red accent, warm projector gold; Anton titles, Barlow body
+   LAYOUT: header + search, floating pile, full archive grid, footer */
+:root {
+  color-scheme: dark;
+  --bg: #0b0a0d;
+  --bg2: #15131a;
+  --ink: #f3eee6;
+  --mut: #a59fae;
+  --red: #e6253a;
+  --gold: #f2b84b;
+  --line: #2a2631;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  scroll-padding-top: 72px;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.55 Barlow,
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+}
+h1,
+h2,
+h3 {
+  font-family: Anton, Impact, sans-serif;
+  font-weight: 400;
+  line-height: 1.05;
+  text-wrap: balance;
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.band {
+  padding: clamp(28px, 4vw, 64px) max(5vw, 16px);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

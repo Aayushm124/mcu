@@ -1,0 +1,109 @@
+/* Generated poster card, used in the pile, the archive grid and the detail panel.
+   --h is the title's hue; container queries scale the text with the card width. */
+.card {
+  --h: 0;
+  container-type: inline-size;
+  position: relative;
+  flex: none;
+  width: 168px;
+  aspect-ratio: 2 / 3;
+  border: 0;
+  border-radius: 12px;
+  padding: 9%;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  color: #fff;
+  background:
+    radial-gradient(circle at 75% 18%, hsla(calc(var(--h) + 40), 95%, 65%, 0.85), transparent 45%),
+    radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1.4px) 0 0 / 7px 7px,
+    linear-gradient(160deg, hsl(var(--h), 70%, 38%), hsl(calc(var(--h) - 25), 75%, 12%) 70%);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+/* light streak on hover */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.3) 50%, transparent 65%);
+  transform: translateX(-130%);
+  transition: transform 0.8s;
+  pointer-events: none;
+}
+.card:hover::after,
+.card:focus-visible::after,
+.fl.hero .card::after {
+  transform: translateX(130%);
+}
+
+.card .yr {
+  position: absolute;
+  top: 7cqi;
+  left: 8cqi;
+  font:
+    600 max(11px, 7.5cqi)/1 Barlow,
+    sans-serif;
+  opacity: 0.85;
+}
+.card .tp {
+  position: absolute;
+  top: 6cqi;
+  right: 6cqi;
+  font-size: max(11px, 7cqi);
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.4);
+}
+.card .big {
+  position: absolute;
+  right: -4cqi;
+  top: 28%;
+  font:
+    58cqi/1 Anton,
+    Impact,
+    sans-serif;
+  opacity: 0.16;
+  letter-spacing: -0.02em;
+}
+.card h3 {
+  position: relative;
+  font-size: max(13px, 12.5cqi);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+.card .sub {
+  position: relative;
+  margin-top: 3px;
+  font-size: max(11px, 7.5cqi);
+  opacity: 0.85;
+}
+.card .soon {
+  position: absolute;
+  top: 20cqi;
+  left: 8cqi;
+  font-size: max(11px, 7cqi);
+  font-weight: 600;
+  color: #111;
+  background: var(--gold);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+@container (max-width: 125px) {
+  .card .sub,
+  .card .tp {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .card {
+    width: 140px;
+  }
+}
