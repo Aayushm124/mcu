@@ -27,6 +27,13 @@ const guard = (id) => {
   if (id !== run) throw ABORT;
 };
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const viewW = () => innerWidth || document.documentElement.clientWidth || 0;
+const viewH = () => innerHeight || document.documentElement.clientHeight || 0;
+
+/** Wait until the page has a real size (a preview panel may still be opening), up to 1.5s. */
+async function waitForSize() {
+  for (let t = 0; t < 1500 && (viewW() < 120 || viewH() < 120); t += 50) await wait(50);
+}
 
 // ---------- page reveal ----------
 
@@ -93,7 +100,7 @@ async function countdown(id) {
     await anime({
       targets: o,
       a: 360,
-      duration: 340,
+      duration: 290,
       easing: 'linear',
       update: () => sweep.style.setProperty('--a', `${o.a}deg`),
     }).finished;
@@ -108,8 +115,8 @@ async function flyThrough(id) {
   guard(id);
   const tunnel = $('itunnel');
   const warp = $('iwarp');
-  const vw = innerWidth;
-  const vh = innerHeight;
+  const vw = viewW();
+  const vh = viewH();
   const count = vw < 600 ? 26 : 42;
   const tw = Math.round(Math.min(220, vw * 0.36));
   const ring = Math.hypot(vw, vh) * 0.42;
@@ -151,7 +158,7 @@ async function flyThrough(id) {
     warp.style.transform = `scale(${1 + p * 0.6})`;
   };
 
-  await anime({ targets: cam, z: [0, end], duration: 1700, easing: 'easeInCubic', update: place }).finished;
+  await anime({ targets: cam, z: [0, end], duration: 1450, easing: 'easeInCubic', update: place }).finished;
 }
 
 // ---------- 3. flash ----------
@@ -203,8 +210,16 @@ async function particles(id, duration) {
   guard(id);
   const line = $('iline');
   const canvas = $('ipart');
-  const W = innerWidth;
-  const H = innerHeight;
+  const W = viewW();
+  const H = viewH();
+  const fs = parseFloat(getComputedStyle(line).fontSize);
+  const pts = W >= 120 && H >= 120 ? sampleWord(fs, W, H) : [];
+  if (!pts.length) {
+    // no room to draw particles: just bring the title in
+    anime({ targets: line, opacity: [0, 1], duration: 400, easing: 'easeOutQuad' });
+    anime({ targets: '#iword small', opacity: [0, 1], duration: 400, easing: 'easeOutQuad' });
+    return;
+  }
   const dpr = Math.min(2, devicePixelRatio || 1);
   canvas.width = W * dpr;
   canvas.height = H * dpr;
@@ -212,11 +227,10 @@ async function particles(id, duration) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const fs = parseFloat(getComputedStyle(line).fontSize);
   const reach = Math.max(W, H) * 0.65;
   const colours = { white: '#fff4de', gold: '#f2b84b', red: '#ff3d55', pink: '#ffd1d6' };
   const groups = { white: [], gold: [], red: [], pink: [] };
-  for (const p of sampleWord(fs, W, H)) {
+  for (const p of pts) {
     const a = Math.random() * Math.PI * 2;
     const d = (0.12 + Math.random()) * reach;
     const key = p.red ? (Math.random() < 0.3 ? 'pink' : 'red') : Math.random() < 0.35 ? 'gold' : 'white';
@@ -288,7 +302,7 @@ async function flyToLogo(id) {
   const brand = document.querySelector('.brand');
   const lr = line.getBoundingClientRect();
   const br = brand.getBoundingClientRect();
-  const scale = br.width / lr.width;
+  const scale = lr.width ? br.width / lr.width : 1;
   const dx = br.left + br.width / 2 - (lr.left + lr.width / 2);
   const dy = br.top + br.height / 2 - (lr.top + lr.height / 2);
 
@@ -301,7 +315,7 @@ async function flyToLogo(id) {
     translateY: dy,
     scale,
     textShadow: '0px 0 0 rgba(255,0,60,0), 0px 0 0 rgba(0,220,255,0), 0 0 0px rgba(242,184,75,0)',
-    duration: 850,
+    duration: 800,
     easing: 'easeInOutCubic',
   }).finished;
   guard(id);
@@ -356,13 +370,18 @@ export async function playIntro({ full } = {}) {
   intro.style.display = '';
   resetStage();
 
+  // never leave the visitor stuck behind the intro
+  const watchdog = setTimeout(() => id === run && endIntro(), long ? 10000 : 5000);
+
   try {
+    await Promise.all([fontReady, waitForSize()]);
+    guard(id);
     if (long) {
       await countdown(id);
       await flyThrough(id);
       await flash(id);
-      await particles(id, 1150);
-      await wait(700);
+      await particles(id, 1000);
+      await wait(550);
     } else {
       await wait(120);
       await flash(id);
@@ -371,7 +390,12 @@ export async function playIntro({ full } = {}) {
     }
     await flyToLogo(id);
   } catch (e) {
-    if (e !== ABORT) throw e;
+    if (e !== ABORT) {
+      console.warn('Intro failed, showing the page instead:', e);
+      if (id === run) endIntro();
+    }
+  } finally {
+    clearTimeout(watchdog);
   }
 }
 
@@ -384,7 +408,11 @@ export function endIntro() {
 
 export function initIntro() {
   splitHeadline();
-  if (document.fonts) fontReady = Promise.race([document.fonts.load('100px Anton'), wait(1200)]).catch(() => {});
+  if (document.fonts)
+    fontReady = Promise.race([
+      Promise.all([document.fonts.load('100px Anton'), document.fonts.load('500 16px Barlow')]),
+      wait(1500),
+    ]).catch(() => {});
 
   $('skip').addEventListener('click', endIntro);
   $('intro').addEventListener('click', (e) => {
