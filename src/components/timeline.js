@@ -1134,7 +1134,7 @@ export function initTimeline() {
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   } catch {
-    stage.innerHTML = '<p class="tl-nogl">Your browser can’t show the 3D timeline. The full archive is just below.</p>';
+    stage.innerHTML = '<p class="tl-nogl">Your browser can’t show the 3D timeline. You can still search any title above.</p>';
     return;
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));

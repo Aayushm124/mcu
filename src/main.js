@@ -47,7 +47,7 @@ const lazyTimeline = new IntersectionObserver(
       .catch((err) => {
         console.error('Timeline failed to load:', err);
         const status = document.getElementById('tl-status');
-        if (status) status.textContent = 'The timeline could not load. The full archive is just below.';
+        if (status) status.textContent = 'The timeline could not load. You can still search any title above.';
       });
   },
   { rootMargin: '800px 0px' },
