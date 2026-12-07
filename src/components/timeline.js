@@ -13,8 +13,9 @@ import { openDetail } from './detail.js';
 
 /*
   The timeline tree.
-  - Trunk: Phases 1–3 (Infinity Saga), stacked bottom to top, wrapped in braided light strands.
-  - Canopy: Phases 4–6 (Multiverse Saga), three boughs splitting from the top of the trunk.
+  - Trunk: Phases 1–3 (Infinity Saga), dozens of light strands twisting into a rope, tangled roots below.
+  - Canopy: Phases 4–6 (Multiverse Saga), strand boughs splitting into branches inside soft clouds of colour,
+    the whole tree floating in green mist with drifting golden motes.
   - Every title is a light on a twig. Hover a light: threads grow to everything you should watch before it.
   - Click a phase label or chip: the camera flies to that branch, its 3D emblem appears and a themed panel opens.
   - First view in a session: light threads rush past, camera zooms, flash, the tree grows. Later views: quick growth.
@@ -22,7 +23,7 @@ import { openDetail } from './detail.js';
 
 const SEEN_KEY = 'mcu-reel-tree-seen';
 const UP = new THREE.Vector3(0, 1, 0);
-const TARGET = new THREE.Vector3(0, 0.6, 0);
+const TARGET = new THREE.Vector3(0, 0.9, 0);
 const BG = new THREE.Color(0x000000); // pure black: the output pass re-encodes colours, so a dark grey would render lighter
 const RADIAL = 8; // tube radial segments
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -37,7 +38,9 @@ const rand = () => {
 
 let section, stage, canvas, renderer, scene, camera, composer, controls, tree, streaks, fireflies, pathGroup;
 const clock = new THREE.Clock();
-const growables = []; // tubes that grow with drawRange: { mesh, start, dur, count }
+const growables = []; // tubes that grow with drawRange: { mesh, start, dur, count, step }
+const fades = []; // materials that fade in during growth: { mat, base, start, dur }
+const drifters = []; // soft sprites that slowly turn
 const nodes = []; // one per title
 const nodeByIndex = new Map();
 const phaseObj = {}; // per phase: { mats, anchor, label, emblem, colour }
@@ -83,21 +86,91 @@ const glowMat = (colour, opacity = 1) =>
   });
 
 /** A glowing tube along points; grows from start to start+dur of the growth timeline. */
-function tube(points, radius, colour, opacity, start, dur, phase, segments = 64) {
+function tube(points, radius, colour, opacity, start, dur, phase, segments = 64, radial = RADIAL) {
   const curve = new THREE.CatmullRomCurve3(points);
-  const geo = new THREE.TubeGeometry(curve, segments, radius, RADIAL, false);
+  const geo = new THREE.TubeGeometry(curve, segments, radius, radial, false);
   const mat = glowMat(colour, opacity);
   const mesh = new THREE.Mesh(geo, mat);
   tree.add(mesh);
-  growables.push({ mesh, start, dur, count: geo.index.count });
+  growables.push({ mesh, start, dur, count: geo.index.count, step: radial * 6 });
   if (phase) phaseObj[phase].mats.push({ mat, base: opacity });
   return curve;
+}
+
+/** A soft sprite (glow, cloud or mist) that fades in during growth. */
+function softSprite(map, colour, pos, scale, base, start, dur, phase, parent = tree, additive = false) {
+  const mat = new THREE.SpriteMaterial({
+    map,
+    color: colour,
+    transparent: true,
+    opacity: 0,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    depthWrite: false,
+    rotation: rand() * Math.PI * 2,
+  });
+  const sp = new THREE.Sprite(mat);
+  sp.position.copy(pos);
+  sp.scale.set(scale, scale, 1);
+  parent.add(sp);
+  fades.push({ mat, base, start, dur });
+  if (phase) phaseObj[phase].mats.push({ mat, base });
+  drifters.push({ mat, spin: (rand() - 0.5) * 0.12 });
+  return sp;
+}
+
+/** Irregular cloud puffs drawn from overlapping soft blobs. */
+function makeCloudTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 16; i++) {
+    const a = rand() * Math.PI * 2;
+    const d = rand() * 62;
+    const x = 128 + Math.cos(a) * d;
+    const y = 128 + Math.sin(a) * d;
+    const r = 26 + rand() * 46;
+    const grd = g.createRadialGradient(x, y, 0, x, y, r);
+    grd.addColorStop(0, 'rgba(255,255,255,.32)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 256, 256);
+  }
+  g.globalCompositeOperation = 'destination-in';
+  const mask = g.createRadialGradient(128, 128, 40, 128, 128, 128);
+  mask.addColorStop(0, 'rgba(0,0,0,1)');
+  mask.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = mask;
+  g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 /** Trunk centre line at height y: a gentle sway. */
 const trunkAt = (y) => new THREE.Vector3(Math.sin(y * 0.7) * 0.25, y, Math.cos(y * 0.5) * 0.2);
 
+/** Trunk radius at height y: flared into the roots and at the split, rope-thin in between. */
+function trunkRadius(y) {
+  if (y < -4.4) return 0.5 + (-4.4 - y) * 0.85;
+  if (y > 0.5) return 0.4 + (y - 0.5) * 0.3;
+  return 0.4 + Math.max(0, -2.2 - y) * 0.05;
+}
+
+/** A point on one of the twisting trunk strands. */
+function strandPoint(y, a0, k) {
+  const r = trunkRadius(y) * k;
+  const a = a0 + (y + 5.5) * 0.6;
+  return trunkAt(y).add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+}
+
+const phaseAtY = (y) => (y < -2.9 ? 1 : y < -1 ? 2 : 3);
+
 // ---------- the tree ----------
+
+const LITE = innerWidth < 700; // fewer strands, puffs and particles on small screens
+const WHITE = new THREE.Color('#ffffff');
+const GOLD = new THREE.Color('#ffe58a');
 
 const TRUNK = {
   1: { y0: -5, y1: -2.9, start: 0.03, dur: 0.14 },
@@ -120,17 +193,17 @@ function addNode(x, base, out, colour, start, phase) {
     .clone()
     .addScaledVector(out, r * 0.5)
     .add(new THREE.Vector3(0, 0.14, 0));
-  tube([base, mid, pos], 0.022, colour, 0.55, start, 0.05, phase, 12);
+  tube([base, mid, pos], 0.016, colour, 0.5, start, 0.05, phase, 12, 5);
 
-  const white = new THREE.Color(colour).lerp(new THREE.Color('#ffffff'), 0.55);
-  const core = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), new THREE.MeshBasicMaterial({ color: white }));
+  const white = new THREE.Color(colour).lerp(WHITE, 0.6);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), new THREE.MeshBasicMaterial({ color: white }));
   core.position.copy(pos);
   const glow = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: glowTex,
-      color: colour,
+      color: new THREE.Color(colour).lerp(GOLD, 0.35),
       transparent: true,
-      opacity: x.upcoming ? 0.45 : 0.8,
+      opacity: x.upcoming ? 0.45 : 0.85,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     }),
@@ -147,42 +220,218 @@ function addNode(x, base, out, colour, start, phase) {
   phaseObj[phase].mats.push({ mat: glow.material, base: glow.material.opacity });
 }
 
+/** A bundle of fine strands following a curve, twisting and splaying apart near the tip. */
+function bundle(curve, count, width, colour, start, dur, phase, opacity = 0.55, splay = 0.8) {
+  const N = 28;
+  const frames = curve.computeFrenetFrames(N, false);
+  for (let s = 0; s < count; s++) {
+    const phi0 = (s / count) * Math.PI * 2 + rand() * 0.5;
+    const k = 0.45 + rand() * 0.65;
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const phi = phi0 + t * 2.6;
+      const w = width * (1 - t * 0.55) * k + Math.max(0, t - 0.62) * splay * k;
+      pts.push(
+        curve
+          .getPointAt(t)
+          .addScaledVector(frames.normals[i], Math.cos(phi) * w)
+          .addScaledVector(frames.binormals[i], Math.sin(phi) * w),
+      );
+    }
+    tube(pts, 0.011 + rand() * 0.017, colour, opacity * (0.7 + rand() * 0.5), start + rand() * 0.03, dur, phase, 48, 5);
+  }
+}
+
+function buildTrunk() {
+  // dozens of strands twisting into a rope
+  const n = LITE ? 14 : 28;
+  for (let s = 0; s < n; s++) {
+    const a0 = (s / n) * Math.PI * 2 + rand() * 0.3;
+    const k = 0.5 + rand() * 0.55;
+    const rad = 0.016 + rand() * 0.022;
+    for (const p of [1, 2, 3]) {
+      const T = TRUNK[p];
+      const y0 = p === 1 ? -5.4 : T.y0;
+      const pts = Array.from({ length: 10 }, (_, i) => strandPoint(y0 + ((T.y1 - y0) * i) / 9, a0, k));
+      tube(pts, rad, PHASES[p - 1].colour, 0.45 + rand() * 0.3, T.start + rand() * 0.03, T.dur, p, 28, 5);
+    }
+  }
+  // bright inner core, warming to yellow-green at the heart
+  for (let s = 0; s < 5; s++) {
+    const a0 = (s * Math.PI * 2) / 5;
+    for (const p of [1, 2, 3]) {
+      const T = TRUNK[p];
+      const y0 = p === 1 ? -5.2 : T.y0;
+      const pts = Array.from({ length: 10 }, (_, i) => strandPoint(y0 + ((T.y1 - y0) * i) / 9, a0, 0.22));
+      tube(pts, 0.024, new THREE.Color(PHASES[p - 1].colour).lerp(GOLD, 0.35), 0.5, T.start, T.dur, p, 28, 6);
+    }
+  }
+  // inner glow along the trunk
+  for (let y = -5; y <= 1.6; y += 0.55) {
+    const p = phaseAtY(y);
+    const heart = 1 - Math.min(1, Math.abs(y + 2) / 3.5); // brightest in the middle of the trunk
+    softSprite(
+      glowTex,
+      new THREE.Color(PHASES[p - 1].colour).lerp(GOLD, 0.5),
+      trunkAt(y),
+      1.3 + heart * 1,
+      0.05 + heart * 0.09,
+      TRUNK[p].start + 0.05,
+      0.15,
+      p,
+      tree,
+      true,
+    );
+  }
+}
+
+function buildRoots() {
+  const n = LITE ? 16 : 32;
+  const colour = new THREE.Color(PHASES[0].colour).lerp(new THREE.Color('#2fb9a8'), 0.4);
+  for (let k = 0; k < n; k++) {
+    let a = (k / n) * Math.PI * 2 + rand() * 0.4;
+    const pts = [strandPoint(-5.1, a, 0.8)];
+    let r = 1.05;
+    let y = -5.6;
+    const steps = 4 + Math.floor(rand() * 3);
+    for (let i = 0; i < steps; i++) {
+      r += 0.55 + rand() * 0.7;
+      y -= 0.12 + rand() * 0.22;
+      a += (rand() - 0.5) * 0.7;
+      pts.push(new THREE.Vector3(Math.cos(a) * r, y + (rand() - 0.5) * 0.25, Math.sin(a) * r));
+    }
+    tube(pts, 0.01 + rand() * 0.02, colour, 0.3 + rand() * 0.3, rand() * 0.04, 0.11, 1, 36, 4);
+    if (rand() < 0.6) {
+      const b = pts[1 + Math.floor(rand() * (pts.length - 2))];
+      const a2 = a + (rand() - 0.5) * 1.4;
+      tube(
+        [
+          b,
+          b.clone().add(new THREE.Vector3(Math.cos(a2) * 0.8, -0.15, Math.sin(a2) * 0.8)),
+          b.clone().add(new THREE.Vector3(Math.cos(a2) * 1.6, -0.3, Math.sin(a2) * 1.6)),
+        ],
+        0.008,
+        colour,
+        0.28,
+        0.06,
+        0.08,
+        1,
+        14,
+        4,
+      );
+    }
+  }
+}
+
+/** Soft cloud and glowing pollen around a bough's upper branches. */
+function buildCanopy(p, curves, cloudTex, count, centre = null) {
+  const colour = new THREE.Color(PHASES[p - 1].colour);
+  const B = BOUGH[p] || TRUNK[p];
+  const t0 = B.start + B.dur * 0.55;
+  for (let i = 0; i < count; i++) {
+    const c = curves[Math.floor(rand() * curves.length)];
+    const pos = centre
+      ? centre.clone().add(new THREE.Vector3((rand() - 0.5) * 2.6, rand() * 1.8, (rand() - 0.5) * 2.6))
+      : c
+          .getPointAt(0.35 + rand() * 0.65)
+          .add(new THREE.Vector3((rand() - 0.5) * 3, (rand() - 0.3) * 2, (rand() - 0.5) * 3));
+    const tint = colour
+      .clone()
+      .lerp(new THREE.Color('#1f9e63'), rand() * 0.35)
+      .multiplyScalar(0.55 + rand() * 0.2);
+    softSprite(
+      cloudTex[i % cloudTex.length],
+      tint,
+      pos,
+      1.6 + rand() * 2.4,
+      0.18 + rand() * 0.14,
+      t0 + rand() * 0.12,
+      0.2,
+      p,
+    );
+  }
+  // pollen
+  const n = Math.round(count * 4.5);
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const c = curves[Math.floor(rand() * curves.length)];
+    const q = centre
+      ? centre.clone().add(new THREE.Vector3((rand() - 0.5) * 3, rand() * 2.2, (rand() - 0.5) * 3))
+      : c
+          .getPointAt(0.35 + rand() * 0.65)
+          .add(new THREE.Vector3((rand() - 0.5) * 2.8, (rand() - 0.3) * 2, (rand() - 0.5) * 2.8));
+    pos.set([q.x, q.y, q.z], i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 0.07,
+    map: glowTex,
+    color: colour.clone().lerp(GOLD, 0.3),
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  tree.add(new THREE.Points(g, mat));
+  fades.push({ mat, base: 0.35, start: t0, dur: 0.25 });
+  phaseObj[p].mats.push({ mat, base: 0.35 });
+}
+
+function buildMist(cloudTex) {
+  const greens = ['#0f6b4a', '#14855a', '#0c5a52', '#1d7a3c'];
+  // low mist around the roots
+  for (let i = 0; i < (LITE ? 10 : 18); i++) {
+    const a = rand() * Math.PI * 2;
+    const r = rand() * 5;
+    const c = new THREE.Color(greens[i % 4]);
+    softSprite(
+      cloudTex[i % cloudTex.length],
+      c,
+      new THREE.Vector3(Math.cos(a) * r, -6.2 + rand() * 1.4, Math.sin(a) * r),
+      5 + rand() * 4,
+      0.14 + rand() * 0.08,
+      0,
+      0.25,
+      null,
+      scene,
+    );
+  }
+  // distant haze all around, so the tree floats in a green nebula
+  for (let i = 0; i < (LITE ? 12 : 22); i++) {
+    const a = rand() * Math.PI * 2;
+    const r = 9 + rand() * 4;
+    const c = new THREE.Color(greens[i % 4]).lerp(new THREE.Color(rand() < 0.15 ? '#7a3a6a' : '#0a3d2c'), 0.3);
+    softSprite(
+      cloudTex[i % cloudTex.length],
+      c,
+      new THREE.Vector3(Math.cos(a) * r, -4 + rand() * 11, Math.sin(a) * r),
+      9 + rand() * 6,
+      0.1 + rand() * 0.06,
+      0.05,
+      0.4,
+      null,
+      scene,
+    );
+  }
+}
+
 function buildTree() {
   tree = new THREE.Group();
   scene.add(tree);
+  const cloudTex = [makeCloudTexture(), makeCloudTexture(), makeCloudTexture()];
 
   PHASES.forEach((P) => {
     phaseObj[P.phase] = { mats: [], colour: new THREE.Color(P.colour), meta: P };
   });
 
-  // roots
-  for (let k = 0; k < 7; k++) {
-    const a = (k / 7) * Math.PI * 2 + rand() * 0.5;
-    const c = Math.cos(a);
-    const s = Math.sin(a);
-    tube(
-      [
-        trunkAt(-5.2),
-        new THREE.Vector3(c * 0.8, -5.9, s * 0.8),
-        new THREE.Vector3(c * 2, -6.3, s * 2),
-        new THREE.Vector3(c * 3.2, -6.45, s * 3.2),
-      ],
-      0.05,
-      PHASES[0].colour,
-      0.45,
-      0,
-      0.12,
-      1,
-      24,
-    );
-  }
+  buildRoots();
+  buildTrunk();
 
-  // trunk: one segment per Infinity Saga phase
+  // titles along the trunk (Infinity Saga)
   for (const p of [1, 2, 3]) {
     const T = TRUNK[p];
-    const pts = Array.from({ length: 7 }, (_, k) => trunkAt(T.y0 + ((T.y1 - T.y0) * k) / 6));
-    if (p === 1) pts.unshift(trunkAt(-5.4));
-    tube(pts, 0.26, PHASES[p - 1].colour, 0.62, T.start, T.dur, p, 40);
     const list = byPhase(p);
     list.forEach((x, k) => {
       const f = list.length > 1 ? k / (list.length - 1) : 0.5;
@@ -191,7 +440,7 @@ function buildTree() {
       const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
       addNode(
         x,
-        trunkAt(y).addScaledVector(out, 0.22),
+        trunkAt(y).addScaledVector(out, trunkRadius(y) * 0.8),
         out.multiplyScalar(1.7),
         PHASES[p - 1].colour,
         T.start + T.dur * f * 0.9,
@@ -202,26 +451,38 @@ function buildTree() {
     phaseObj[p].anchor = trunkAt((T.y0 + T.y1) / 2).add(new THREE.Vector3(side * 2.6, 0, 0.4));
   }
 
-  // braided strands around the trunk
-  for (let s = 0; s < 3; s++) {
-    const pts = Array.from({ length: 48 }, (_, k) => {
-      const t = k / 47;
-      const y = -5.5 + t * 7;
-      const a = t * Math.PI * 6 + (s * Math.PI * 2) / 3;
-      return trunkAt(y).add(new THREE.Vector3(Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42));
-    });
-    tube(pts, 0.02, '#fff1d6', 0.3, 0.05, 0.4, null, 160);
-  }
-
-  // canopy: Multiverse Saga boughs
+  // canopy: Multiverse Saga boughs, each splitting into smaller branches inside a cloud of colour
   const split = trunkAt(1.5);
+  const crown = [];
   for (const p of [4, 5, 6]) {
     const B = BOUGH[p];
+    const colour = PHASES[p - 1].colour;
     const at = (d, u) => split.clone().addScaledVector(B.dir, d).addScaledVector(UP, u);
     const pts = B.leader
       ? [split, at(0.4, 1.2), at(0.8, 2.6), at(0.9, 4), at(0.7, 5.3)]
       : [split, at(1, 0.9), at(2.3, 2), at(3.3, 3.4), at(3.9, 4.9)];
-    const curve = tube(pts, 0.17, PHASES[p - 1].colour, 0.62, B.start, B.dur, p, 64);
+    const curve = new THREE.CatmullRomCurve3(pts);
+    bundle(curve, LITE ? 5 : 9, 0.34, colour, B.start, B.dur, p, 0.32, 0.9);
+    const curves = [curve];
+    for (const [i, t0] of [0.3, 0.48, 0.64, 0.8].entries()) {
+      const base = curve.getPointAt(t0);
+      const tan = curve.getTangentAt(t0);
+      const side = new THREE.Vector3()
+        .crossVectors(tan, UP)
+        .normalize()
+        .multiplyScalar(i % 2 ? 1 : -1);
+      if (side.lengthSq() < 0.01) side.set(i % 2 ? 1 : -1, 0, 0);
+      const sub = new THREE.CatmullRomCurve3([
+        base,
+        base.clone().addScaledVector(side, 0.8).addScaledVector(UP, 0.6).addScaledVector(tan, 0.3),
+        base.clone().addScaledVector(side, 1.5).addScaledVector(UP, 1.4).addScaledVector(tan, 0.5),
+        base.clone().addScaledVector(side, 2).addScaledVector(UP, 2.2).addScaledVector(tan, 0.6),
+      ]);
+      bundle(sub, LITE ? 2 : 3, 0.13, colour, B.start + B.dur * t0, B.dur * 0.7, p, 0.28, 0.55);
+      curves.push(sub);
+    }
+    crown.push([p, curves]);
+
     const list = byPhase(p);
     list.forEach((x, k) => {
       const t = 0.1 + (0.86 * k) / Math.max(1, list.length - 1);
@@ -229,20 +490,31 @@ function buildTree() {
       const tan = curve.getTangentAt(t);
       const rnd = new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5);
       const out = new THREE.Vector3().crossVectors(tan, rnd).normalize();
-      addNode(x, base, out.multiplyScalar(1.4), PHASES[p - 1].colour, B.start + B.dur * t, p);
+      addNode(x, base, out.multiplyScalar(1.4), colour, B.start + B.dur * t, p);
     });
     phaseObj[p].anchor = curve
       .getPointAt(1)
       .clone()
       .add(new THREE.Vector3(0, 0.6, 0));
   }
+  for (const [p, curves] of crown) buildCanopy(p, curves, cloudTex, LITE ? 26 : 58);
+  // a warm cloud where the trunk opens into the crown
+  buildCanopy(
+    3,
+    [new THREE.CatmullRomCurve3([split, split.clone().add(UP)])],
+    cloudTex,
+    LITE ? 8 : 16,
+    split.clone().add(new THREE.Vector3(0, 0.6, 0)),
+  );
 
-  // drifting fireflies
-  const n = innerWidth < 700 ? 160 : 280;
+  buildMist(cloudTex);
+
+  // drifting golden motes
+  const n = LITE ? 180 : 340;
   const pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const a = rand() * Math.PI * 2;
-    const r = 1 + rand() * 6;
+    const r = 1 + rand() * 7;
     pos.set([Math.cos(a) * r, -7 + rand() * 15, Math.sin(a) * r], i * 3);
   }
   const fg = new THREE.BufferGeometry();
@@ -250,11 +522,11 @@ function buildTree() {
   fireflies = new THREE.Points(
     fg,
     new THREE.PointsMaterial({
-      size: 0.09,
+      size: 0.08,
       map: glowTex,
-      color: '#ffe9c4',
+      color: '#ffe3a0',
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.7,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     }),
@@ -436,11 +708,11 @@ function updateStreaks(dt) {
 
 function applyGrowth() {
   const g = growth.g;
-  const step = RADIAL * 6;
   for (const t of growables) {
     const p = clamp01((g - t.start) / t.dur);
-    t.mesh.geometry.setDrawRange(0, p >= 1 ? Infinity : Math.floor((t.count * p) / step) * step);
+    t.mesh.geometry.setDrawRange(0, p >= 1 ? Infinity : Math.floor((t.count * p) / t.step) * t.step);
   }
+  for (const f of fades) f.mat.opacity = f.base * clamp01((g - f.start) / f.dur);
   for (const n of nodes) {
     const p = clamp01((g - n.start) / 0.06);
     const s = p > 0 ? Math.max(0.001, easeOutBack(p)) : 0.001;
@@ -454,7 +726,7 @@ function applyGrowth() {
 
 function overviewDistance() {
   const fov = THREE.MathUtils.degToRad(camera.fov / 2);
-  return Math.max(8.4 / Math.tan(fov), 5.6 / (Math.tan(fov) * camera.aspect));
+  return Math.max(8.9 / Math.tan(fov), 5.8 / (Math.tan(fov) * camera.aspect));
 }
 
 function fitOverview(keepDirection = true) {
@@ -516,7 +788,7 @@ function showPaths(node) {
     mid.z *= 0.25;
     const curve = new THREE.CatmullRomCurve3([from.pos, mid, node.pos]);
     const geo = new THREE.TubeGeometry(curve, 60, 0.026, 6, false);
-    const mesh = new THREE.Mesh(geo, glowMat('#fff3d6', 0.95));
+    const mesh = new THREE.Mesh(geo, glowMat('#fff6c2', 0.95));
     const count = geo.index.count;
     geo.setDrawRange(0, 0);
     const a = { p: 0 };
@@ -700,6 +972,7 @@ function loop() {
     n.glow.scale.setScalar(s);
   }
   if (focusPhase) phaseObj[focusPhase].emblem.userData.spin(t);
+  for (const d of drifters) d.mat.rotation += d.spin * dt;
 
   const fp = fireflies.geometry.attributes.position;
   for (let i = 0; i < fp.count; i++) {
@@ -823,7 +1096,7 @@ export function initTimeline() {
   composer = new EffectComposer(renderer);
   composer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.8, 0.42, 0.12));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.75, 0.55, 0.32));
   composer.addPass(new OutputPass());
 
   controls = new OrbitControls(camera, canvas);
