@@ -36,6 +36,23 @@ initArchive();
 initIntro();
 initPath();
 
+// The 3D timeline tree (three.js) loads only when its section gets close to the screen.
+const timelineSection = document.getElementById('timeline');
+const lazyTimeline = new IntersectionObserver(
+  ([entry]) => {
+    if (!entry.isIntersecting) return;
+    lazyTimeline.disconnect();
+    import('./components/timeline.js')
+      .then((m) => m.initTimeline())
+      .catch(() => {
+        const status = document.getElementById('tl-status');
+        if (status) status.textContent = 'The timeline could not load. The full archive is just below.';
+      });
+  },
+  { rootMargin: '800px 0px' },
+);
+lazyTimeline.observe(timelineSection);
+
 renderPile();
 renderArchive();
 renderNextUp();

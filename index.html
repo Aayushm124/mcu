@@ -99,6 +99,32 @@
 
     <section class="cloud" id="cloud" aria-label="Floating pile of posters"></section>
 
+    <section class="tl" id="timeline" aria-labelledby="tl-title">
+      <div class="tl-head">
+        <div>
+          <h2 id="tl-title">The timeline tree</h2>
+          <p>
+            Every title is a light. The Infinity Saga grows as the trunk, and the Multiverse Saga branches out. Hover a
+            light to trace what leads to it, or pick a phase to dive in.
+          </p>
+        </div>
+        <div class="tl-chips" id="tl-chips" role="group" aria-label="Jump to a phase"></div>
+      </div>
+      <div class="tl-stage" id="tl-stage">
+        <canvas id="tl-canvas" aria-hidden="true"></canvas>
+        <div class="tl-labels" id="tl-labels"></div>
+        <div class="tl-tip" id="tl-tip" hidden></div>
+        <div class="tl-flash" id="tl-flash"></div>
+        <p class="tl-hint" id="tl-hint">Drag to turn the tree</p>
+        <button class="tl-replay" id="tl-replay" type="button" hidden>Replay</button>
+        <p class="tl-status" id="tl-status">Loading the timeline…</p>
+        <aside class="tl-panel" id="tl-panel" hidden aria-live="polite">
+          <button class="x" id="tl-close" type="button" aria-label="Back to the whole tree">×</button>
+          <div id="tl-panel-body"></div>
+        </aside>
+      </div>
+    </section>
+
     <section class="band" id="archive">
       <div class="arch-h">
         <h2>The full archive</h2>

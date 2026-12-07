@@ -8,6 +8,7 @@ An unofficial fan index of every Marvel Studios film and Disney+ series, from *I
 - **Floating pile**: a random 12 posters float in an overlapping, tilted pile with depth and mouse parallax. Back cards are smaller and darker. The pile is reshuffled on every visit.
 - **Search that pulls titles forward**: type a title, hero, actor or director. Matches fly to the centre, with the best match largest, while everything else blurs away. Search covers all titles, not only the 12 in the pile.
 - **Watch path**: every title's detail panel has a **See the path** button that opens the road. Cards stand in 3D depth along a glowing string, gold on the way in and red on the way out, with pulses moving forward. You can drag, scroll or use the arrow keys to travel it, switch between *Essentials* (direct prerequisites) and *Full road* (everything leading up to it), and make any card the new destination.
+- **Timeline tree (three.js)**: every title is a light on a glowing 3D tree. The Infinity Saga (Phases 1–3) forms the trunk and the Multiverse Saga (Phases 4–6) branches out. The first time you reach it, threads of light rush past, the camera zooms in, there's a flash and the tree grows from its roots. Later visits get a quick version, and a Replay button plays it again. Hover a light to see threads to everything you should watch before it. Pick a phase from its label or chip and the camera flies to that branch, its 3D emblem appears, and a themed panel lists its films and series. three.js only downloads when you scroll near the section.
 - **Detail panel**: release date, phase, director, cast, synopsis and previous/next navigation through the release timeline.
 - **Archive**: the full list, sortable by phase, newest first or A–Z, with Movies / Series filters and a "Next up" countdown.
 - **Keyboard**: `/` to search, `Enter` to open the top match, `Esc` to clear.
@@ -35,12 +36,14 @@ npm run format    # format the code with Prettier
 │   ├── main.js                # wires everything together
 │   ├── data/
 │   │   ├── titles.js          # all films and series: edit here to add titles
-│   │   └── connections.js     # what to watch before each title
+│   │   ├── connections.js     # what to watch before each title
+│   │   └── phases.js          # phase names, taglines and colours for the tree
 │   ├── lib/
 │   │   ├── data.js            # normalises titles, filters, timeline helpers
 │   │   ├── state.js           # shared app state
 │   │   └── utils.js           # DOM, escaping, dates, seeded random
 │   ├── components/
+│   │   ├── timeline.js        # three.js timeline tree, opening sequence, phase panels
 │   │   ├── path.js            # 3D watch-path road with the glowing string
 │   │   ├── intro.js           # anime.js opening sequence and page reveal
 │   │   ├── pile.js            # floating pile layout, parallax, search placement
@@ -54,7 +57,7 @@ npm run format    # format the code with Prettier
 │       ├── main.css           # imports every stylesheet below
 │       ├── base.css           # colour tokens, typography, resets
 │       ├── ambient.css  intro.css  header.css  hero.css
-│       └── card.css  pile.css  archive.css  dialog.css  footer.css  path.css
+│       └── card.css  pile.css  archive.css  dialog.css  footer.css  path.css  timeline.css
 ├── .github/workflows/deploy.yml   # builds and deploys to GitHub Pages
 ├── vite.config.js
 └── package.json
