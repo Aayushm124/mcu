@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import anime from 'animejs/lib/anime.es.js';
 import { $, esc, calm } from '../lib/utils.js';
 import { DATA, typeLabel } from '../lib/data.js';
@@ -11,6 +12,7 @@ import PHASES from '../data/phases.js';
 import { cardHTML } from './card.js';
 import { openDetail } from './detail.js';
 import { buildIncursion } from './incursion.js';
+import { buildGathering } from './gathering.js';
 
 /*
   The timeline tree, built from the "3D Luminous Timeline Tree" concept model:
@@ -42,6 +44,7 @@ const heart = {}; // inner glow sprites
 const pollenClouds = [];
 const mistSheets = [];
 let incursionTex = null; // textures for the Phase 6 incursion
+let crystalEnv = null; // reflections for the Phase 3 crystals
 const clock = new THREE.Clock();
 const growables = []; // tubes that grow with drawRange: { mesh, start, dur, count, step }
 const fades = []; // materials that fade in during growth: { mat, base, start, dur }
@@ -661,21 +664,8 @@ function buildEmblems() {
       };
       return g;
     },
-    // The gathering: six crystals closing in
-    3: () => {
-      const g = new THREE.Group();
-      ['#ff3b4a', '#ff9a1f', '#ffe14a', '#3bff86', '#3b8cff', '#b54bff'].forEach((col) => {
-        g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.13), glowMat(col, 1)));
-      });
-      g.userData.spin = (t) =>
-        g.children.forEach((m, i) => {
-          const a = t * 0.8 + (i * Math.PI) / 3;
-          const r = 0.45 + Math.sin(t * 1.2) * 0.12;
-          m.position.set(Math.cos(a) * r, Math.sin(a * 2) * 0.12, Math.sin(a) * r);
-          m.rotation.y = t * 2;
-        });
-      return g;
-    },
+    // The gathering: six faceted gems float, then are drawn together
+    3: () => buildGathering({ glow: incursionTex.glow, star: incursionTex.star, env: crystalEnv }),
     // Fracture: shards splintering apart
     4: (c) => {
       const g = new THREE.Group();
@@ -920,6 +910,7 @@ function panelHTML(p) {
     <p class="tlp-saga">${P.saga} · Phase ${p}</p>
     <h3 class="tlp-name">${esc(P.name)}</h3>
     <p class="tlp-tag">${esc(P.tagline)}</p>
+    ${p === 3 ? '<p class="tlp-note">Above the branch: six stones of light, drawn together as the saga reaches its end.</p>' : ''}
     ${p === 6 ? '<p class="tlp-note">Above the branch: an incursion, as two Earths from different universes drift into each other.</p>' : ''}
     <div class="tlp-stats">
       <span>${films} film${films === 1 ? '' : 's'}</span>
@@ -1208,6 +1199,8 @@ export function initTimeline() {
   controls.maxPolarAngle = 1.95;
   canvas.style.touchAction = 'pan-y'; // let the page scroll vertically over the tree on touch screens
 
+  // a soft studio environment for the crystals' reflections (used only by their materials)
+  crystalEnv = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
   buildTree();
   buildStreaks();
   tree.visible = false;
