@@ -31,7 +31,8 @@ npm run format    # format the code with Prettier
 ```
 ├── index.html                 # page markup (Vite entry)
 ├── public/
-│   └── favicon.svg
+│   ├── favicon.svg
+│   └── textures/              # Blender-rendered smoke, mist and backdrop (WebP)
 ├── src/
 │   ├── main.js                # wires everything together
 │   ├── data/
@@ -58,6 +59,7 @@ npm run format    # format the code with Prettier
 │       ├── base.css           # colour tokens, typography, resets
 │       ├── ambient.css  intro.css  header.css  hero.css
 │       └── card.css  pile.css  archive.css  dialog.css  footer.css  path.css  timeline.css
+├── tools/blender/render_textures.py   # renders the tree textures in Blender
 ├── .github/workflows/deploy.yml   # builds and deploys to GitHub Pages
 ├── vite.config.js
 └── package.json
@@ -87,6 +89,16 @@ In `src/data/connections.js`, each title lists the titles to watch before it:
 ## Deploying to GitHub Pages
 
 The workflow in `.github/workflows/deploy.yml` builds and publishes the site on every push to `main`. To turn it on once, open the repo's **Settings → Pages** and set **Source** to **GitHub Actions**. The site then goes live at `https://<user>.github.io/<repo>/`.
+
+## Blender textures
+
+The tree's canopy smoke, ground mist and nebula backdrop are rendered in Blender (Cycles, procedural volumes, no reference images) by `tools/blender/render_textures.py`, then saved as WebP in `public/textures/`. To re-render:
+
+```bash
+pip install bpy        # Blender as a Python module
+python tools/blender/render_textures.py            # full quality, into ./tools/blender/out
+python tools/blender/render_textures.py --quick    # fast low-res preview
+```
 
 ## Notes
 

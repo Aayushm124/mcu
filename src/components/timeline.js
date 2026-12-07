@@ -39,6 +39,7 @@ let section, stage, canvas, renderer, scene, camera, composer, controls, tree, s
 const G = {}; // layers: strands, roots, clouds, mist, lights
 const heart = {}; // inner glow sprites
 const pollenClouds = [];
+const mistSheets = [];
 const clock = new THREE.Clock();
 const growables = []; // tubes that grow with drawRange: { mesh, start, dur, count, step }
 const fades = []; // materials that fade in during growth: { mat, base, start, dur }
@@ -104,7 +105,15 @@ function radialTexture(stops) {
   return t;
 }
 
-/** Deep emerald radial gradient behind the tree. */
+// Textures rendered in Blender (see tools/blender/render_textures.py), served from public/textures.
+const texLoader = new THREE.TextureLoader();
+function blenderTexture(name, onLoad) {
+  const t = texLoader.load(`./textures/${name}`, onLoad);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** Deep emerald radial gradient behind the tree (shown until the Blender backdrop loads). */
 function makeBackground() {
   const c = document.createElement('canvas');
   c.width = c.height = 512;
@@ -369,7 +378,7 @@ const additivePoints = (map, size, opacity) =>
     depthWrite: false,
   });
 
-function buildCanopy(cloudTex, starTex) {
+function buildCanopy(smokeTex, starTex) {
   const nebula = LITE ? 100 : 174; // per bough
   const pollen = LITE ? 170 : 300;
   BOUGH_CENTRES.forEach((centre, b) => {
@@ -386,9 +395,12 @@ function buildCanopy(cloudTex, starTex) {
             : hex(0x10b981).lerp(hex(0x6ee7b7), seed * 0.7);
       return A.lerp(G2, GREEN_MIX);
     };
-    const nm = additivePoints(cloudTex, 2.35, 0);
-    particleCloud(centre, nebula, 2.85, 0.58, [1.15, 0.88, 1.1], nebColour, nm, G.clouds);
-    fadeIn(nm, 0.21 * CLOUD_BLOOM, B.start + 0.08, 0.3, p);
+    // each bough mixes the three Blender smoke renders so no puff repeats too often
+    smokeTex.forEach((tex, v) => {
+      const nm = additivePoints(tex, 2.7, 0);
+      particleCloud(centre, Math.round(nebula / 3), 2.85, 0.58, [1.15, 0.88, 1.1], nebColour, nm, G.clouds);
+      fadeIn(nm, 0.3 * CLOUD_BLOOM, B.start + 0.08 + v * 0.02, 0.3, p);
+    });
     // sparkling pollen
     const polColour = (i) => {
       const A = hex([0xff77bc, 0xffb74d, 0x67e8f9][b]);
@@ -404,7 +416,7 @@ function buildCanopy(cloudTex, starTex) {
 }
 
 /** Ground-hugging mist drifting around the roots. */
-function buildMist(cloudTex) {
+function buildMist(cloudTex, mistTex) {
   const n = LITE ? 150 : 260;
   const pos = new Float32Array(n * 3);
   const col = new Float32Array(n * 3);
@@ -427,7 +439,27 @@ function buildMist(cloudTex) {
   mist = new THREE.Points(geo, mat);
   mist.userData = { baseX, phase };
   G.mist.add(mist);
-  fadeIn(mat, 0.19, 0, 0.3, null);
+  fadeIn(mat, 0.1, 0, 0.3, null);
+
+  // wide, wispy mist sheets rendered in Blender, drifting slowly around the roots
+  const sheetMat = new THREE.SpriteMaterial({
+    map: mistTex,
+    color: c.clone().multiplyScalar(1.6),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  fadeIn(sheetMat, 0.55, 0, 0.35, null);
+  for (let i = 0; i < (LITE ? 18 : 32); i++) {
+    const a = rand() * Math.PI * 2;
+    const d = 0.8 + rand() * 7.5;
+    const s = new THREE.Sprite(sheetMat);
+    s.position.set(Math.cos(a) * d, -2.7 - rand() * 1.5, Math.sin(a) * d);
+    const w = 4 + rand() * 4.5;
+    s.scale.set(w, w * 0.375, 1);
+    G.mist.add(s);
+    mistSheets.push({ s, x: s.position.x, phase: rand() * Math.PI * 2 });
+  }
 }
 
 /** Inner heart glow behind the braided trunk, gently breathing. */
@@ -513,8 +545,9 @@ function buildTree() {
   buildRoots(thread);
   buildStrands(thread);
   buildHeart(cloudTex);
-  buildCanopy(cloudTex, starTex);
-  buildMist(cloudTex);
+  const smokeTex = [0, 1, 2].map((i) => blenderTexture(`smoke_${i}.webp`));
+  buildCanopy(smokeTex, starTex);
+  buildMist(cloudTex, blenderTexture('mist.webp'));
 
   // extra ambient stars scattered through the branches
   const n = 36;
@@ -1031,6 +1064,7 @@ function loop() {
   const { baseX, phase: mp } = mist.userData;
   for (let i = 0; i < ma.count; i++) ma.setX(i, baseX[i] + Math.sin(t * 0.35 + mp[i]) * 0.45);
   ma.needsUpdate = true;
+  for (const m of mistSheets) m.s.position.x = m.x + Math.sin(t * 0.3 + m.phase) * 0.6;
 
   controls.update();
   composer.render();
@@ -1134,7 +1168,8 @@ export function initTimeline() {
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   } catch {
-    stage.innerHTML = '<p class="tl-nogl">Your browser can’t show the 3D timeline. You can still search any title above.</p>';
+    stage.innerHTML =
+      '<p class="tl-nogl">Your browser can’t show the 3D timeline. You can still search any title above.</p>';
     return;
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -1144,6 +1179,7 @@ export function initTimeline() {
 
   scene = new THREE.Scene();
   scene.background = makeBackground();
+  blenderTexture('backdrop.webp', (t) => (scene.background = t));
   // exponential green-black fog (density scaled for this camera's distance)
   scene.fog = new THREE.FogExp2(0x020b07, 0.028);
   // lighting for the matte, fibrous threads (intensities scaled for physically based lights)
