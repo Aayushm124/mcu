@@ -44,7 +44,8 @@ const lazyTimeline = new IntersectionObserver(
     lazyTimeline.disconnect();
     import('./components/timeline.js')
       .then((m) => m.initTimeline())
-      .catch(() => {
+      .catch((err) => {
+        console.error('Timeline failed to load:', err);
         const status = document.getElementById('tl-status');
         if (status) status.textContent = 'The timeline could not load. The full archive is just below.';
       });
