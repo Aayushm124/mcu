@@ -62,7 +62,7 @@
   position: relative;
   height: clamp(560px, 88vh, 860px);
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--pc) 10%, #0b0810), #060508 70%);
+  background: radial-gradient(circle at 50% 48%, #072218 0%, #03110c 48%, #010504 100%);
   transition: background 0.8s;
 }
 #tl-canvas {
@@ -78,6 +78,14 @@
 }
 #tl-canvas.over-node {
   cursor: pointer;
+}
+
+/* soft cinematic vignette over the tree */
+.tl-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(1, 5, 4, 0.78) 100%);
 }
 
 /* phase labels follow their branch in 3D */

@@ -118,6 +118,22 @@ function softSprite(map, colour, pos, scale, base, start, dur, phase, parent = t
   return sp;
 }
 
+/** Deep emerald radial gradient behind the tree. */
+function makeBackground() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(256, 246, 0, 256, 256, 362);
+  grd.addColorStop(0, '#072218');
+  grd.addColorStop(0.48, '#03110c');
+  grd.addColorStop(1, '#010504');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 512, 512);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 /** Irregular cloud puffs drawn from overlapping soft blobs. */
 function makeCloudTexture() {
   const c = document.createElement('canvas');
@@ -288,7 +304,7 @@ function buildTrunk() {
 
 function buildRoots() {
   const n = LITE ? 16 : 32;
-  const colour = new THREE.Color(PHASES[0].colour).lerp(new THREE.Color('#2fb9a8'), 0.4);
+  const colour = new THREE.Color(PHASES[0].colour).lerp(new THREE.Color('#14b8a6'), 0.4); // deep cyan-green roots
   for (let k = 0; k < n; k++) {
     let a = (k / n) * Math.PI * 2 + rand() * 0.4;
     const pts = [strandPoint(-5.1, a, 0.8)];
@@ -338,7 +354,7 @@ function buildCanopy(p, curves, cloudTex, count, centre = null) {
           .add(new THREE.Vector3((rand() - 0.5) * 3, (rand() - 0.3) * 2, (rand() - 0.5) * 3));
     const tint = colour
       .clone()
-      .lerp(new THREE.Color('#1f9e63'), rand() * 0.35)
+      .lerp(new THREE.Color('#10b981'), rand() * 0.35)
       .multiplyScalar(0.55 + rand() * 0.2);
     softSprite(
       cloudTex[i % cloudTex.length],
@@ -380,7 +396,7 @@ function buildCanopy(p, curves, cloudTex, count, centre = null) {
 }
 
 function buildMist(cloudTex) {
-  const greens = ['#0f6b4a', '#14855a', '#0c5a52', '#1d7a3c'];
+  const greens = ['#0b5b3e', '#0f6b4a', '#0a4f45', '#11603a']; // emerald mist with icy-cyan depth
   // low mist around the roots
   for (let i = 0; i < (LITE ? 10 : 18); i++) {
     const a = rand() * Math.PI * 2;
@@ -402,7 +418,7 @@ function buildMist(cloudTex) {
   for (let i = 0; i < (LITE ? 12 : 22); i++) {
     const a = rand() * Math.PI * 2;
     const r = 9 + rand() * 4;
-    const c = new THREE.Color(greens[i % 4]).lerp(new THREE.Color(rand() < 0.15 ? '#7a3a6a' : '#0a3d2c'), 0.3);
+    const c = new THREE.Color(greens[i % 4]).lerp(new THREE.Color(rand() < 0.15 ? '#6b2f5a' : '#072218'), 0.3);
     softSprite(
       cloudTex[i % cloudTex.length],
       c,
@@ -1090,9 +1106,14 @@ export function initTimeline() {
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.setClearColor(BG, 1);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
 
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+  scene.background = makeBackground();
+  // exponential green-black fog (density scaled for this camera's distance)
+  scene.fog = new THREE.FogExp2(0x020b07, 0.02);
+  camera = new THREE.PerspectiveCamera(48, 1, 0.1, 200);
   composer = new EffectComposer(renderer);
   composer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   composer.addPass(new RenderPass(scene, camera));
