@@ -9,6 +9,7 @@ An unofficial fan index of every Marvel Studios film and Disney+ series, from *I
 - **Search that pulls titles forward**: type a title, hero, actor or director. Matches fly to the centre, with the best match largest, while everything else blurs away. Search covers all titles, not only the 12 in the pile.
 - **Watch path**: every title's detail panel has a **See the path** button that opens the road. Cards stand in 3D depth along a glowing string, gold on the way in and red on the way out, with pulses moving forward. You can drag, scroll or use the arrow keys to travel it, switch between *Essentials* (direct prerequisites) and *Full road* (everything leading up to it), and make any card the new destination.
 - **Timeline tree (three.js)**: a 3D tree built from the *Luminous Timeline Tree* concept model. 78 braided strands of woven dark-green thread twist up the trunk and curl out into three boughs, over 54 tangled roots, a breathing emerald heart glow and drifting ground mist. Each bough sits in its own nebula cloud: rose-emerald (Phase 4), aqua-emerald (Phase 5) and amber-chartreuse (Phase 6). Every title is a white-gold star: the Infinity Saga (Phases 1–3) around the trunk, the Multiverse Saga inside its bough's cloud. The first time you reach it, threads of light rush past, the camera zooms in, there's a flash and the tree grows from its roots. Later visits get a quick version, and a Replay button plays it again. Hover a light to see threads to everything you should watch before it. Pick a phase from its label or chip and the camera flies to that branch, its 3D emblem appears, and a themed panel lists its films and series. three.js only downloads when you scroll near the section.
+- **Incursion (Phase 6)**: open the Collision phase and a 12-second loop plays above its branch. An alternate amber Earth drifts in from deep space toward our blue world, the sky turns red, lightning arcs between the atmospheres, and on contact there's a flash, a shake and a burst of fragments. The planet surfaces and clouds are rendered in Blender.
 - **Detail panel**: release date, phase, director, cast, synopsis and previous/next navigation through the release timeline.
 - **Archive**: the full list, sortable by phase, newest first or A–Z, with Movies / Series filters and a "Next up" countdown.
 - **Keyboard**: `/` to search, `Enter` to open the top match, `Esc` to clear.
@@ -45,6 +46,7 @@ npm run format    # format the code with Prettier
 │   │   └── utils.js           # DOM, escaping, dates, seeded random
 │   ├── components/
 │   │   ├── timeline.js        # three.js timeline tree, opening sequence, phase panels
+│   │   ├── incursion.js       # Phase 6 incursion: two Earths colliding
 │   │   ├── path.js            # 3D watch-path road with the glowing string
 │   │   ├── intro.js           # anime.js opening sequence and page reveal
 │   │   ├── pile.js            # floating pile layout, parallax, search placement
@@ -59,7 +61,7 @@ npm run format    # format the code with Prettier
 │       ├── base.css           # colour tokens, typography, resets
 │       ├── ambient.css  intro.css  header.css  hero.css
 │       └── card.css  pile.css  archive.css  dialog.css  footer.css  path.css  timeline.css
-├── tools/blender/render_textures.py   # renders the tree textures in Blender
+├── tools/blender/             # Blender scripts that render the tree and planet textures
 ├── .github/workflows/deploy.yml   # builds and deploys to GitHub Pages
 ├── vite.config.js
 └── package.json
@@ -98,6 +100,7 @@ The tree's canopy smoke, ground mist and nebula backdrop are rendered in Blender
 pip install bpy        # Blender as a Python module
 python tools/blender/render_textures.py            # full quality, into ./tools/blender/out
 python tools/blender/render_textures.py --quick    # fast low-res preview
+python tools/blender/render_planets.py             # planet surfaces + clouds for the Phase 6 incursion
 ```
 
 ## Notes

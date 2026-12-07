@@ -269,6 +269,14 @@
   margin: 0 0 14px;
   color: var(--mut);
 }
+.tlp-note {
+  margin: -6px 0 14px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--pc);
+  background: color-mix(in srgb, var(--pc) 10%, transparent);
+  border-radius: 0 10px 10px 0;
+  font-size: 14px;
+}
 .tlp-stats {
   display: flex;
   gap: 8px;

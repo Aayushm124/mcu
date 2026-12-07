@@ -10,6 +10,7 @@ import { DATA, typeLabel } from '../lib/data.js';
 import PHASES from '../data/phases.js';
 import { cardHTML } from './card.js';
 import { openDetail } from './detail.js';
+import { buildIncursion } from './incursion.js';
 
 /*
   The timeline tree, built from the "3D Luminous Timeline Tree" concept model:
@@ -40,6 +41,7 @@ const G = {}; // layers: strands, roots, clouds, mist, lights
 const heart = {}; // inner glow sprites
 const pollenClouds = [];
 const mistSheets = [];
+let incursionTex = null; // textures for the Phase 6 incursion
 const clock = new THREE.Clock();
 const growables = []; // tubes that grow with drawRange: { mesh, start, dur, count, step }
 const fades = []; // materials that fade in during growth: { mat, base, start, dur }
@@ -609,6 +611,13 @@ function buildTree() {
 
   pathGroup = new THREE.Group();
   scene.add(pathGroup);
+  incursionTex = {
+    home: blenderTexture('planet_home.webp'),
+    other: blenderTexture('planet_other.webp'),
+    clouds: blenderTexture('clouds.webp'),
+    glow: cloudTex,
+    star: starTex,
+  };
   buildEmblems();
 }
 
@@ -702,21 +711,8 @@ function buildEmblems() {
         });
       return g;
     },
-    // Collision: two worlds circling each other
-    6: (c) => {
-      const g = new THREE.Group();
-      const a = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 16), glowMat(c, 0.95));
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), glowMat('#ffd27a', 0.95));
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.01, 6, 90), glowMat('#ffffff', 0.5));
-      halo.rotation.x = Math.PI / 2;
-      g.add(a, b, halo);
-      g.userData.spin = (t) => {
-        const r = 0.32 + Math.sin(t * 0.7) * 0.06;
-        a.position.set(Math.cos(t * 1.4) * r, 0, Math.sin(t * 1.4) * r);
-        b.position.set(-Math.cos(t * 1.4) * r, 0, -Math.sin(t * 1.4) * r);
-      };
-      return g;
-    },
+    // Collision: an incursion, two Earths from different universes drifting into each other
+    6: () => buildIncursion(incursionTex),
   };
   for (const P of PHASES) {
     const o = phaseObj[P.phase];
@@ -924,6 +920,7 @@ function panelHTML(p) {
     <p class="tlp-saga">${P.saga} · Phase ${p}</p>
     <h3 class="tlp-name">${esc(P.name)}</h3>
     <p class="tlp-tag">${esc(P.tagline)}</p>
+    ${p === 6 ? '<p class="tlp-note">Above the branch: an incursion, as two Earths from different universes drift into each other.</p>' : ''}
     <div class="tlp-stats">
       <span>${films} film${films === 1 ? '' : 's'}</span>
       <span>${series} series</span>
@@ -948,7 +945,10 @@ function setDim(p) {
 function showEmblem(p, on) {
   const e = phaseObj[p].emblem;
   anime.remove(e.scale);
-  if (on) e.visible = true;
+  if (on) {
+    e.visible = true;
+    e.userData.reset?.();
+  }
   anime({
     targets: e.scale,
     x: on ? 1 : 0.001,
