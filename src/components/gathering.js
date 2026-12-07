@@ -129,7 +129,7 @@ export function buildGathering(tex) {
   });
 
   // rough crystal stones modelled in Blender (tools/blender/model_stones.py)
-  new GLTFLoader().load('./models/stones.glb', (gltf) => {
+  new GLTFLoader().load('./models/stones.json', (gltf) => {
     gems.forEach((gem, i) => {
       const m = gltf.scene.getObjectByName(`stone_${i}`);
       if (m && m.geometry) gem.mesh.geometry = m.geometry;

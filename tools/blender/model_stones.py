@@ -3,7 +3,7 @@
 Each stone is a natural-looking rough crystal: the convex hull of jittered points on a
 stretched sphere gives chunky, irregular facets, like raw gemstone before it is cut.
 Every stone gets its own seed, proportions and facet count, so all six are one-offs.
-Output: public/models/stones.glb with meshes stone_0 .. stone_5 (no materials; the site
+Output: public/models/stones.json (a glTF 2.0 file in its JSON form, buffers embedded) with meshes stone_0 .. stone_5 (no materials; the site
 applies a glassy crystal material in three.js). Renders a preview to ./out/stones_preview.png.
 """
 import math
@@ -16,9 +16,10 @@ import bmesh  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-OUT_GLB = os.path.join(ROOT, "public", "models", "stones.glb")
+OUT_GLB = os.path.join(HERE, "out", "stones.glb")
+OUT_GLTF = os.path.join(ROOT, "public", "models", "stones.json")
 OUT_PREVIEW = os.path.join(HERE, "out", "stones_preview.png")
-os.makedirs(os.path.dirname(OUT_GLB), exist_ok=True)
+os.makedirs(os.path.dirname(OUT_GLTF), exist_ok=True)
 os.makedirs(os.path.dirname(OUT_PREVIEW), exist_ok=True)
 
 # (seed, points, stretch x/y/z, jitter) per stone: varied silhouettes from chunky to elongated
@@ -112,7 +113,32 @@ def main():
     bpy.data.objects.remove(light)
     bpy.data.objects.remove(cam)
     bpy.ops.export_scene.gltf(filepath=OUT_GLB, export_format="GLB", export_materials="NONE", export_yup=True)
-    print("wrote", OUT_GLB, os.path.getsize(OUT_GLB), "bytes")
+    glb_to_embedded_json(OUT_GLB, OUT_GLTF)
+    print("wrote", OUT_GLTF, os.path.getsize(OUT_GLTF), "bytes")
+
+
+def glb_to_embedded_json(glb_path, json_path):
+    """Repack a .glb as plain glTF JSON with its binary buffer embedded as a data URI (servable as .json)."""
+    import base64
+    import json
+    import struct
+
+    with open(glb_path, "rb") as f:
+        data = f.read()
+    magic, _version, _length = struct.unpack_from("<4sII", data, 0)
+    assert magic == b"glTF"
+    offset, doc, binary = 12, None, b""
+    while offset < len(data):
+        chunk_len, chunk_type = struct.unpack_from("<II", data, offset)
+        chunk = data[offset + 8 : offset + 8 + chunk_len]
+        if chunk_type == 0x4E4F534A:  # JSON
+            doc = json.loads(chunk.decode("utf-8"))
+        elif chunk_type == 0x004E4942:  # BIN
+            binary = chunk
+        offset += 8 + chunk_len
+    doc["buffers"][0]["uri"] = "data:application/octet-stream;base64," + base64.b64encode(binary).decode("ascii")
+    with open(json_path, "w") as f:
+        json.dump(doc, f, separators=(",", ":"))
 
 
 if __name__ == "__main__":

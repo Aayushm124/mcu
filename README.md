@@ -34,7 +34,7 @@ npm run format    # format the code with Prettier
 ├── index.html                 # page markup (Vite entry)
 ├── public/
 │   ├── favicon.svg
-│   ├── models/stones.glb      # Blender-modelled crystal stones
+│   ├── models/stones.json     # Blender-modelled crystal stones (glTF, JSON form)
 │   └── textures/              # Blender-rendered smoke, mist, backdrop and planets (WebP)
 ├── src/
 │   ├── main.js                # wires everything together
@@ -104,7 +104,7 @@ pip install bpy        # Blender as a Python module
 python tools/blender/render_textures.py            # full quality, into ./tools/blender/out
 python tools/blender/render_textures.py --quick    # fast low-res preview
 python tools/blender/render_planets.py             # planet surfaces + clouds for the Phase 6 incursion
-python tools/blender/model_stones.py               # rough crystal stones for Phase 3 -> public/models/stones.glb
+python tools/blender/model_stones.py               # rough crystal stones for Phase 3 -> public/models/stones.json
 ```
 
 ## Notes
