@@ -11,10 +11,9 @@ import { pileIn } from './pile.js';
     3. flash + screen shake
     4. the wordmark assembles from glowing particles, colour split, light sweep
     5. the wordmark flies into the header logo while the page reveals underneath
-  Repeat visits in the same session get a short version (steps 3-5, ~2s).
+  It plays in full on every load (Skip, a click, Esc, Space or Enter jump past it).
 */
 
-const SEEN_KEY = 'mcu-reel-intro-seen';
 const ABORT = Symbol('abort');
 const WORD = 'THE MCU REEL';
 
@@ -350,19 +349,13 @@ function resetStage() {
   c.getContext('2d').clearRect(0, 0, c.width, c.height);
 }
 
-/** Play the intro. The full version runs on the first visit of a session, or when forced (Replay). */
+/** Play the intro: the full version by default, the short one (steps 3-5) with { full: false }. */
 export async function playIntro({ full } = {}) {
   const intro = $('intro');
   if (calm) return endIntro();
 
-  let seen = false;
-  try {
-    seen = !!sessionStorage.getItem(SEEN_KEY);
-    sessionStorage.setItem(SEEN_KEY, '1');
-  } catch {
-    /* storage unavailable: always play the full version */
-  }
-  const long = full ?? !seen;
+  // the full intro plays on every load; pass { full: false } for the short version
+  const long = full ?? true;
 
   const id = ++run;
   state.revealed = false;
