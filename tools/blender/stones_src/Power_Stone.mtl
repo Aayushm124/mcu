@@ -1,0 +1,7 @@
+newmtl Material_Power_Stone
+Kd 0.60 0.00 1.00
+Ka 0.2 0.2 0.2
+Ks 0.8 0.8 0.8
+Ns 50.0
+d 0.85
+illum 2

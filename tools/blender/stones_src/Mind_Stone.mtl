@@ -1,0 +1,7 @@
+newmtl Material_Mind_Stone
+Kd 1.00 0.90 0.10
+Ka 0.2 0.2 0.2
+Ks 0.8 0.8 0.8
+Ns 50.0
+d 0.85
+illum 2
