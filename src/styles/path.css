@@ -236,6 +236,109 @@ body.pathing {
   font-size: 13px;
 }
 
+/* Why it connects: the note under the road for the focused title */
+.plink {
+  /* a full row of its own, with the card itself capped at 860px */
+  flex: 0 1 100%;
+  margin: 0 max(0px, calc(50% - 430px)) 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 18px;
+  border: 1px solid rgba(242, 184, 75, 0.22);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(242, 184, 75, 0.07), rgba(255, 255, 255, 0.015));
+  animation: plIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.plink[hidden] {
+  display: none;
+}
+.plink.lead {
+  border-color: var(--line);
+  background: none;
+  padding: 6px 14px;
+}
+.pl-hint {
+  margin: 0;
+  color: var(--mut);
+  font-size: 14px;
+  text-align: center;
+}
+.pl-hint em {
+  font-style: normal;
+  color: var(--gold);
+}
+.pl-rows {
+  flex: 1 1 420px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.pl-row {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+}
+.pl-lead {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.pl-lead b {
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+.pl-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+  transition:
+    filter 0.35s,
+    opacity 0.35s;
+}
+.plink.veiled .pl-text {
+  filter: blur(6px);
+  opacity: 0.75;
+  user-select: none;
+  cursor: pointer;
+}
+.pl-toggle {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(242, 184, 75, 0.4);
+  border-radius: 18px;
+  background: rgba(242, 184, 75, 0.1);
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.plink.open .pl-toggle {
+  border-color: var(--line);
+  background: none;
+  color: var(--mut);
+}
+.pl-toggle:hover {
+  border-color: var(--gold);
+}
+@keyframes plIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plink {
+    animation: none;
+  }
+}
+
 @media (max-width: 600px) {
   .pfoot strong {
     flex-basis: calc(100% - 120px);
@@ -243,5 +346,11 @@ body.pathing {
   }
   .pfoot .hint {
     display: none;
+  }
+  .plink {
+    padding: 10px 12px;
+  }
+  .pl-text {
+    font-size: 14px;
   }
 }

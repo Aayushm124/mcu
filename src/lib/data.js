@@ -1,5 +1,6 @@
 import TITLES from '../data/titles.js';
 import CONNECTIONS from '../data/connections.js';
+import LINKS from '../data/links.js';
 import { parseDate, today } from './utils.js';
 
 /** All titles, normalised with parsed dates and a search key. */
@@ -38,6 +39,9 @@ DATA.forEach((x) => {
   x.before.sort(chrono);
   x.after.sort(chrono);
 });
+
+/** Why `later` builds on `earlier`: what carries over between them. */
+export const why = (later, earlier) => LINKS[later.title]?.[earlier.title] ?? '';
 
 /** Every title on the road to x (prerequisites of prerequisites…), in release order. */
 export const ancestors = (x) => {
