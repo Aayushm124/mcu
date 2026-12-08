@@ -231,8 +231,16 @@ function strandColour(h, b, out) {
   return out.copy(A).lerp(B, GREEN_MIX);
 }
 
-function threadMaterial(thread, emissive, intensity, bump) {
-  return new THREE.MeshStandardMaterial({
+// Shared "charge" state: a glowing front that climbs from the trunk base out to every tip.
+const charge = { uCharge: { value: 0 }, uTime: { value: 0 }, uLevel: { value: 1 }, uResid: { value: 0 } };
+const CHARGE_PERIOD = 3; // seconds between surges
+const CHARGE_CLIMB = 2.2; // seconds for the front to reach the tips
+const CHARGE_REST = 0.3; // glow left on the strands between surges
+let chargeStart = -1;
+let seedN = 0;
+
+function threadMaterial(thread, emissive, intensity, bump, glow = 1, rate = 1) {
+  const m = new THREE.MeshStandardMaterial({
     map: thread.colorTex,
     bumpMap: thread.bumpTex,
     bumpScale: bump,
@@ -243,6 +251,70 @@ function threadMaterial(thread, emissive, intensity, bump) {
     emissiveMap: thread.colorTex,
     emissiveIntensity: intensity,
   });
+  const own = { uGlow: { value: glow }, uRate: { value: rate }, uSeed: { value: (seedN++ * 7.31) % 40 } };
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, charge, own);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vAlong;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvAlong = uv.x;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying float vAlong;\nuniform float uCharge, uTime, uGlow, uRate, uSeed, uLevel, uResid;',
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        {
+          float front = uCharge * uRate;
+          float charged = 1.0 - smoothstep(front - 0.03, front + 0.01, vAlong);
+          float edge = exp(-pow((vAlong - front) * 16.0, 2.0)) * step(0.0, front) * (1.0 - smoothstep(1.02, 1.12, front));
+          float flow = pow(0.5 + 0.5 * sin(vAlong * 24.0 - uTime * 4.2 + uSeed), 6.0);
+          float hum = 0.75 + 0.25 * sin(uTime * 1.6 + uSeed * 0.7);
+          vec3 energy = mix(vec3(0.12, 1.0, 0.55), vec3(0.75, 1.0, 0.45), smoothstep(0.4, 1.0, vAlong));
+          float tex = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+          float body = clamp(0.3 + tex * 14.0, 0.3, 1.0);
+          totalEmissiveRadiance += energy * (max(charged * uLevel, uResid) * (0.2 * hum + 0.55 * flow) * body + edge * vec3(1.5, 1.35, 1.15) * (0.4 + 0.6 * body)) * uGlow;
+        }`,
+      );
+  };
+  return m;
+}
+
+function runCharge(instant = false) {
+  charge.uLevel.value = 1;
+  if (instant) {
+    chargeStart = -1;
+    charge.uCharge.value = 1.2;
+    charge.uResid.value = CHARGE_REST;
+    return;
+  }
+  charge.uCharge.value = 0;
+  charge.uResid.value = 0;
+  chargeStart = clock.elapsedTime;
+}
+
+function stopCharge() {
+  chargeStart = -1;
+  charge.uCharge.value = 0;
+  charge.uResid.value = 0;
+  charge.uLevel.value = 1;
+}
+
+/** Every CHARGE_PERIOD seconds a fresh front climbs the trunk and runs out to every tip, then eases back. */
+function updateCharge(t) {
+  if (chargeStart < 0) return;
+  const e = t - chargeStart;
+  const c = e % CHARGE_PERIOD;
+  const k = Math.min(c / CHARGE_CLIMB, 1);
+  charge.uCharge.value = (0.5 - 0.5 * Math.cos(Math.PI * k)) * 1.2;
+  if (c < CHARGE_CLIMB) {
+    charge.uLevel.value = 1;
+  } else {
+    const f = (c - CHARGE_CLIMB) / (CHARGE_PERIOD - CHARGE_CLIMB);
+    charge.uLevel.value = 1 - (1 - CHARGE_REST) * f;
+    charge.uResid.value = CHARGE_REST;
+  }
 }
 
 /** Braided strands: each twists up the trunk, then curls out into one of the three boughs. */
@@ -296,7 +368,7 @@ function buildStrands(thread) {
       col.set([c.r * k, c.g * k, c.b * k], v * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const mesh = new THREE.Mesh(geo, threadMaterial(thread, 0x042f1e, 0.28 * CORE_RADIANCE, 0.048));
+    const mesh = new THREE.Mesh(geo, threadMaterial(thread, 0x042f1e, 0.28 * CORE_RADIANCE, 0.048, 1, 1));
     G.strands.add(mesh);
     growables.push({ mesh, start: 0.02 + (i / total) * 0.05, dur: 0.6, count: geo.index.count, step: 48 });
   }
@@ -338,7 +410,7 @@ function buildRoots(thread) {
       col.set([A.r, A.g, A.b], v * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const mesh = new THREE.Mesh(geo, threadMaterial(thread, 0x022417, 0.35, 0.042));
+    const mesh = new THREE.Mesh(geo, threadMaterial(thread, 0x022417, 0.35, 0.042, 0.5, 1.6));
     G.roots.add(mesh);
     growables.push({ mesh, start: rand() * 0.04, dur: 0.22, count: geo.index.count, step: 42 });
   }
@@ -1029,6 +1101,8 @@ function loop() {
   raf = requestAnimationFrame(loop);
   const dt = Math.min(0.05, clock.getDelta());
   const t = clock.elapsedTime;
+  charge.uTime.value = t;
+  updateCharge(t);
   if (streaks.visible) updateStreaks(dt);
   if (growing) applyGrowth();
 
@@ -1084,6 +1158,7 @@ async function play(full) {
   clearPaths();
   setHover(null);
   controls.autoRotate = false;
+  stopCharge();
 
   if (calm) {
     tree.visible = true;
@@ -1135,6 +1210,7 @@ function done() {
   section.classList.add('ready');
   $('tl-replay').hidden = false;
   if (!calm) controls.autoRotate = true;
+  runCharge(calm);
 }
 
 // ---------- setup ----------
