@@ -2,7 +2,7 @@ import TITLES from '../data/titles.js';
 import CONNECTIONS from '../data/connections.js';
 import LINKS from '../data/links.js';
 import HEROES from '../data/heroes.js';
-import { parseDate, plain, today } from './utils.js';
+import { formatDate, parseDate, parseWindow, plain, today } from './utils.js';
 
 /** All titles, normalised with parsed dates and a search key. */
 export const DATA = TITLES.map((t, i) => {
@@ -13,6 +13,7 @@ export const DATA = TITLES.map((t, i) => {
     date,
     year: date.getFullYear(),
     upcoming: date > today,
+    season: t.nextSeason ? { number: t.nextSeason.number, ...parseWindow(t.nextSeason.release) } : null,
     plain: plain(t.title),
     key: plain(`${t.title} ${t.cast} ${t.director}`),
   };
@@ -75,6 +76,11 @@ export const neighbours = (x) => {
   return [byDate[k - 1], byDate[k + 1]];
 };
 
-export const nextRelease = () => byDate.find((x) => x.upcoming);
+/** The nearest thing still to come: a new title, or a new season of a series. */
+export const nextRelease = () =>
+  DATA.flatMap((x) => [
+    ...(x.upcoming ? [{ x, date: x.date, exact: true, text: formatDate(x.date), label: '' }] : []),
+    ...(x.season && x.season.date > today ? [{ x, ...x.season, label: `Season ${x.season.number}` }] : []),
+  ]).sort((a, b) => a.date - b.date)[0];
 
 export const typeLabel = (x) => (x.type === 'film' ? 'Film' : 'Series');

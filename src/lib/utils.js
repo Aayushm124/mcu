@@ -23,6 +23,18 @@ export const parseDate = (s) => {
   return new Date(y, m - 1, d);
 };
 
+/**
+ * A release that may not have an exact day yet: '2027-01-13', '2027-03' or '2027'.
+ * date is the last possible day, so a month or a year still counts as upcoming until it is over.
+ */
+export const parseWindow = (s) => {
+  const [y, m, d] = s.split('-').map(Number);
+  if (d) return { date: parseDate(s), exact: true, text: formatDate(parseDate(s)) };
+  if (!m) return { date: new Date(y, 11, 31), exact: false, text: String(y) };
+  const date = new Date(y, m, 0);
+  return { date, exact: false, text: date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) };
+};
+
 export const today = (() => {
   const d = new Date();
   d.setHours(0, 0, 0, 0);

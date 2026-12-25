@@ -10,6 +10,14 @@ const sorters = {
   az: (a, b) => a.title.localeCompare(b.title),
 };
 
+const isOpen = () => !$('grid').hidden;
+
+/** The button says how many titles the current filter (All, Movies or Series) holds. */
+function label() {
+  const kind = { all: 'titles', film: 'films', series: 'series' }[state.type];
+  $('arch-toggle').textContent = isOpen() ? 'Close the archive' : `Browse all ${pool(state.type).length} ${kind}`;
+}
+
 export function renderArchive() {
   const mode = $('sort').value;
   const list = [...pool(state.type)].sort(sorters[mode]);
@@ -23,27 +31,29 @@ export function renderArchive() {
     html += cardHTML(x);
   }
   $('grid').innerHTML = html;
+  label();
 }
 
 export function initArchive() {
   $('sort').addEventListener('change', renderArchive);
-
-  // cards slide in the first time the archive scrolls into view
-  if (calm) return;
-  const io = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((en) => en.isIntersecting)) return;
-      anime({
-        targets: '#grid .card',
-        opacity: [0, 1],
-        translateY: [40, 0],
-        delay: anime.stagger(18),
-        duration: 700,
-        easing: 'easeOutCubic',
-      });
-      io.disconnect();
-    },
-    { threshold: 0.05 },
-  );
-  io.observe($('grid'));
+  $('arch-toggle').addEventListener('click', (e) => {
+    const open = !isOpen();
+    $('grid').hidden = !open;
+    $('sort-wrap').hidden = !open;
+    e.currentTarget.setAttribute('aria-expanded', open);
+    label();
+    if (!open || calm) return;
+    const cards = document.querySelectorAll('#grid .card');
+    anime.remove(cards);
+    anime({
+      targets: cards,
+      opacity: [0, 1],
+      translateY: [40, 0],
+      delay: (el, i) => Math.min(i, 24) * 18,
+      duration: 600,
+      easing: 'easeOutCubic',
+      // hand transforms back to CSS so the hover lift works
+      complete: () => cards.forEach((c) => c.style.removeProperty('transform')),
+    });
+  });
 }

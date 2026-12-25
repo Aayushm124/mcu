@@ -28,6 +28,7 @@ export function openDetail(i) {
         <dt>Release</dt><dd>${formatDate(x.date)}</dd>
         <dt>${x.type === 'film' ? 'Director' : 'Lead creative'}</dt><dd>${esc(x.director)}</dd>
         <dt>Starring</dt><dd>${esc(x.cast)}</dd>
+        ${x.season ? `<dt>Season ${x.season.number}</dt><dd>${x.season.text}</dd>` : ''}
       </dl>
       <div class="nav">
         ${prev ? `<button data-go="${prev.i}">← ${esc(prev.title)}</button>` : ''}

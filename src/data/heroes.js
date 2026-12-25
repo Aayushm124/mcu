@@ -14,6 +14,7 @@ const GUARDIANS = [
 const SNAP = ['Avengers: Infinity War', 'Avengers: Endgame'];
 const FF = 'The Fantastic Four: First Steps';
 const XMEN = "X-Men '97";
+const XFILM = 'X-Men'; // 2028
 const MOM = 'Doctor Strange in the Multiverse of Madness';
 const FATWS = 'The Falcon and the Winter Soldier';
 const NWH = 'Spider-Man: No Way Home';
@@ -235,13 +236,13 @@ export default [
   h('Wonder Man', ['Simon Williams'], ['Wonder Man']),
   h('Deadpool', ['Wade Wilson'], ['Deadpool & Wolverine']),
   h('Wolverine', ['Logan'], [XMEN, 'Deadpool & Wolverine']),
-  h('X-Men', ['Mutants'], [XMEN, 'Avengers: Doomsday']),
-  h('Professor X', ['Charles Xavier'], [MOM, XMEN]),
+  h('X-Men', ['Mutants'], [XMEN, 'Avengers: Doomsday', XFILM]),
+  h('Professor X', ['Charles Xavier'], [MOM, XMEN, XFILM]),
   h('Magneto', [], [XMEN]),
-  h('Cyclops', ['Scott Summers'], [XMEN]),
-  h('Jean Grey', [], [XMEN]),
-  h('Storm', ['Ororo Munroe'], [XMEN]),
-  h('Rogue', [], [XMEN]),
+  h('Cyclops', ['Scott Summers'], [XMEN, XFILM]),
+  h('Jean Grey', [], [XMEN, XFILM]),
+  h('Storm', ['Ororo Munroe'], [XMEN, XFILM]),
+  h('Rogue', [], [XMEN, XFILM]),
   h('Gambit', ['Remy LeBeau'], [XMEN, 'Deadpool & Wolverine']),
   h('Fantastic Four', ["Marvel's First Family"], [FF, 'Avengers: Doomsday']),
   h('Mister Fantastic', ['Reed Richards', 'Mr Fantastic'], [FF, 'Avengers: Doomsday']),

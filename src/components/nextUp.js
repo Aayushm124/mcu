@@ -1,4 +1,4 @@
-import { $, esc, formatDate, daysUntil } from '../lib/utils.js';
+import { $, esc, daysUntil } from '../lib/utils.js';
 import { nextRelease } from '../lib/data.js';
 
 /** The "Next up" countdown card in the hero. */
@@ -10,9 +10,10 @@ export function renderNextUp() {
     return;
   }
   const d = daysUntil(up.date);
-  btn.dataset.i = up.i;
+  const when = !up.exact ? 'Exact date to come' : d === 0 ? 'Out today' : `In ${d} day${d > 1 ? 's' : ''}`;
+  btn.dataset.i = up.x.i;
   btn.innerHTML = `
-    <small>Next up · ${formatDate(up.date)}</small>
-    <strong>${esc(up.title)}</strong>
-    <small>${d === 0 ? 'Out today' : `In ${d} day${d > 1 ? 's' : ''}`}</small>`;
+    <small>Next up · ${up.text}</small>
+    <strong>${esc(up.x.title)}</strong>
+    <small>${up.label ? `${up.label} · ` : ''}${when}</small>`;
 }

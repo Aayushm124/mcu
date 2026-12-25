@@ -1,18 +1,19 @@
 # The MCU Reel
 
-An unofficial fan index of every Marvel Studios film and Disney+ series, from *Iron Man* (2008) to *Avengers: Secret Wars* (2027), current to December 2026.
+An unofficial fan index of every Marvel Studios film and Disney+ series, from *Iron Man* (2008) to *Black Panther 3* (2028), current to December 2026.
 
 ## Features
 
 - **Cinematic intro (anime.js)**: a film-leader 3-2-1 countdown, then the camera flies forward through floating posters, speeding up, into a flash with a screen shake. The title assembles from glowing particles, gets a colour split and a light sweep, then flies into the header logo as the page appears. It plays in full on every load. You can skip it with a click, Esc or the Skip button, or replay the full version from the footer.
 - **Floating pile**: a random 12 posters float in an overlapping, tilted pile with depth and mouse parallax. Back cards are smaller and darker. The pile is reshuffled on every visit.
-- **Search that pulls titles forward**: type a title, hero, actor or director. Matches fly to the centre, with the best match largest, while everything else blurs away. Search covers all titles, not only the 12 in the pile.
+- **Search that pulls titles forward**: type a title, hero, actor or director. Matches fly to the centre, with the best match largest, while everything else blurs away. Search covers all titles, not only the 12 in the pile, and knows characters by name, so "Tony Stark" finds the Iron Man films.
 - **Watch path**: every title's detail panel has a **See the path** button that opens the road. Cards stand in 3D depth along a glowing string, gold on the way in and red on the way out, with pulses moving forward. You can drag, scroll or use the arrow keys to travel it, switch between *Essentials* (direct prerequisites) and *Full road* (everything leading up to it), and make any card the new destination.
 - **Timeline tree (three.js)**: a 3D tree built from the *Luminous Timeline Tree* concept model. 78 braided strands of woven dark-green thread twist up the trunk and curl out into three boughs, over 54 tangled roots, a breathing emerald heart glow and drifting ground mist. Each bough sits in its own nebula cloud: rose-emerald (Phase 4), aqua-emerald (Phase 5) and amber-chartreuse (Phase 6). Every title is a white-gold star: the Infinity Saga (Phases 1–3) around the trunk, the Multiverse Saga inside its bough's cloud. The first time you reach it, threads of light rush past, the camera zooms in, there's a flash and the tree grows from its roots. Later visits get a quick version, and a Replay button plays it again. Hover a light to see threads to everything you should watch before it. Pick a phase from its label or chip and the camera flies to that branch, its 3D emblem appears, and a themed panel lists its films and series. three.js only downloads when you scroll near the section.
 - **The gathering (Phase 3)**: open the phase and six rough crystal stones float above the trunk, bobbing and spinning with sparkle trails. Every ten seconds they spiral together into a burst of white light. The stone models come from tools/blender/stones_src and are converted for the site in Blender.
 - **Incursion (Phase 6)**: open the Collision phase and a 12-second loop plays above its branch. An alternate amber Earth drifts in from deep space toward our blue world, the sky turns red, lightning arcs between the atmospheres, and on contact there's a flash, a shake and a burst of fragments. The planet surfaces and clouds are rendered in Blender.
 - **Detail panel**: release date, phase, director, cast, synopsis and previous/next navigation through the release timeline.
-- **Archive**: the full list, sortable by phase, newest first or A–Z, with Movies / Series filters and a "Next up" countdown.
+- **Archive**: a "Browse all" button opens the full list, sortable by phase, newest first or A–Z, with Movies / Series filters.
+- **Next up**: counts down to the nearest new title or new season.
 - **Keyboard**: `/` to search, `Enter` to open the top match, `Esc` to clear.
 - Respects `prefers-reduced-motion`.
 
@@ -40,7 +41,9 @@ npm run format    # format the code with Prettier
 │   ├── main.js                # wires everything together
 │   ├── data/
 │   │   ├── titles.js          # all films and series: edit here to add titles
+│   │   ├── heroes.js          # characters, their other names and their titles (for search)
 │   │   ├── connections.js     # what to watch before each title
+│   │   ├── links.js           # why each connection exists
 │   │   └── phases.js          # phase names, taglines and colours for the tree
 │   ├── lib/
 │   │   ├── data.js            # normalises titles, filters, timeline helpers
@@ -80,6 +83,8 @@ Open `src/data/titles.js` and add an object:
 ```
 
 `type` is `"film"` or `"series"`. `hue` (0–360) sets the colour of the generated poster. Titles with a future `release` date are marked "Coming soon" automatically, and the nearest one appears in the "Next up" countdown.
+
+For a returning series, add `nextSeason: { number: 2, release: '2027-01-13' }` to its entry. If the exact day isn't known, use `'2027-03'` or `'2027'`. The timeline tree covers Phases 1–6, so Phase 7 titles appear in search and the archive only.
 
 ## Editing the watch path
 

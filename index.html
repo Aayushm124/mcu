@@ -104,8 +104,8 @@
         <div>
           <h2 id="tl-title">The timeline tree</h2>
           <p>
-            Every title is a light. The Infinity Saga grows as the trunk, and the Multiverse Saga branches out. Hover a
-            light to trace what leads to it, or pick a phase to dive in.
+            Every title up to Phase 6 is a light. The Infinity Saga grows as the trunk, and the Multiverse Saga branches
+            out. Hover a light to trace what leads to it, or pick a phase to dive in.
           </p>
         </div>
         <div class="tl-chips" id="tl-chips" role="group" aria-label="Jump to a phase"></div>
@@ -126,20 +126,25 @@
       </div>
     </section>
 
-    <!-- Archive grid hidden for now; remove "hidden" to bring it back. -->
-    <section class="band" id="archive" hidden>
+    <section class="band" id="archive" aria-labelledby="arch-title">
       <div class="arch-h">
-        <h2>The full archive</h2>
-        <label
-          >Sort
-          <select id="sort">
-            <option value="phase">By phase</option>
-            <option value="new">Newest first</option>
-            <option value="az">A–Z</option>
-          </select></label
-        >
+        <div>
+          <h2 id="arch-title">The full archive</h2>
+          <p class="arch-sub">Looking for something specific? Every title is here, including the ones still to come.</p>
+        </div>
+        <div class="arch-ctl">
+          <label id="sort-wrap" hidden
+            >Sort
+            <select id="sort">
+              <option value="phase">By phase</option>
+              <option value="new">Newest first</option>
+              <option value="az">A–Z</option>
+            </select></label
+          >
+          <button class="arch-btn" id="arch-toggle" type="button" aria-expanded="false" aria-controls="grid"></button>
+        </div>
       </div>
-      <div class="grid" id="grid"></div>
+      <div class="grid" id="grid" hidden></div>
     </section>
 
     <dialog id="dlg" aria-labelledby="dt"><div class="dl" id="dlc"></div></dialog>

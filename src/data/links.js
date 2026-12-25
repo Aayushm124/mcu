@@ -228,12 +228,17 @@ export default {
   'Avengers: Doomsday': {
     Loki: 'Loki ended up holding the branching timelines together, keeping alive the multiverse this story is built on.',
     'Deadpool & Wolverine':
-      'Heroes from the old X-Men films were brought back, and some of them are set to return here.',
-    'Captain America: Brave New World': 'Sam decided to rebuild the Avengers, which is where this film’s team begins.',
+      'It brought heroes from the old X-Men films into this multiverse, and characters from those films are part of this fight.',
+    'Captain America: Brave New World':
+      'Sam decided to rebuild the Avengers, and he goes into this film as their Captain America.',
     'Thunderbolts*': 'The end-credits scene jumped 14 months ahead and showed a ship from another universe arriving.',
-    'The Fantastic Four: First Steps': 'The mid-credits scene introduced Doctor Doom, who is the villain here.',
+    'The Fantastic Four: First Steps': 'The mid-credits scene introduced Doctor Doom, the villain of this film.',
   },
   'Avengers: Secret Wars': {
     'Avengers: Doomsday': 'It is the second half of the same story and concludes the Multiverse Saga.',
+  },
+  'Black Panther 3': {
+    'Black Panther: Wakanda Forever':
+      'The mid-credits scene introduced T’Challa’s young son, who shares his father’s name.',
   },
 };

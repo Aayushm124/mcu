@@ -63,4 +63,5 @@ export default {
     'The Fantastic Four: First Steps',
   ],
   'Avengers: Secret Wars': ['Avengers: Doomsday'],
+  'Black Panther 3': ['Black Panther: Wakanda Forever'],
 };
