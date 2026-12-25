@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /*
   Phase 6 "incursion": two Earths from different universes drift into each other.
-  A 12-second loop that plays while the Collision phase is open:
+  A 12-second loop that plays while the Incursions phase is open:
     0–5.2s   the alternate Earth approaches from deep space, the sky turns red
     3–7.5s   lightning arcs between the atmospheres, debris streams off the facing sides
     ~5.9s    contact: flash, screen shake, a burst of fragments, the seam glows white-hot

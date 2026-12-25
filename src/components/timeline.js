@@ -779,7 +779,7 @@ function buildEmblems() {
         });
       return g;
     },
-    // Collision: an incursion, two Earths from different universes drifting into each other
+    // Incursions: an incursion, two Earths from different universes drifting into each other
     6: () => buildIncursion(incursionTex),
   };
   for (const P of PHASES) {

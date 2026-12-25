@@ -40,8 +40,8 @@ export default [
   {
     phase: 6,
     saga: 'Multiverse Saga',
-    name: 'Collision',
-    tagline: 'New families arrive as whole worlds head toward a final collision.',
+    name: 'Incursions',
+    tagline: 'Whole worlds drift into each other, and only so many can survive.',
     colour: '#fbbf24',
   },
 ];
