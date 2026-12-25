@@ -295,12 +295,15 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  /* rows keep their full poster height and scroll, instead of squashing to fit the panel */
+  grid-auto-rows: max-content;
+  align-content: start;
   overflow-y: auto;
   padding: 4px 4px 8px 0;
   min-height: 0;
 }
 .tlp-rail .card {
-  width: auto;
+  width: 100%;
 }
 .tlp-rail .card:hover {
   box-shadow:
@@ -340,11 +343,17 @@
     right: 10px;
     bottom: 10px;
     width: auto;
-    height: 52%;
+    max-height: calc(100% - 20px);
     padding: 18px 16px 14px;
+  }
+  /* the scene itself is in view just above, so the panel can skip describing it */
+  .tlp-note {
+    display: none;
   }
   .tlp-rail {
     display: flex;
+    flex: none;
+    align-items: flex-start;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
@@ -352,13 +361,20 @@
   }
   .tlp-rail .card {
     flex: none;
-    width: 120px;
+    width: 104px;
+    padding: 9px; /* a % here would follow the wide rail, not the card */
     scroll-snap-align: start;
   }
   .tl-label b {
     font-size: 15px;
   }
   .tl-hint {
+    display: none;
+  }
+}
+/* Short phones: drop the tagline so the scene stays visible above the panel */
+@media (max-width: 700px) and (max-height: 700px) {
+  .tlp-tag {
     display: none;
   }
 }

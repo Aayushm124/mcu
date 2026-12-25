@@ -1,7 +1,8 @@
 import TITLES from '../data/titles.js';
 import CONNECTIONS from '../data/connections.js';
 import LINKS from '../data/links.js';
-import { parseDate, today } from './utils.js';
+import HEROES from '../data/heroes.js';
+import { parseDate, plain, today } from './utils.js';
 
 /** All titles, normalised with parsed dates and a search key. */
 export const DATA = TITLES.map((t, i) => {
@@ -12,7 +13,8 @@ export const DATA = TITLES.map((t, i) => {
     date,
     year: date.getFullYear(),
     upcoming: date > today,
-    key: `${t.title} ${t.cast} ${t.director}`.toLowerCase(),
+    plain: plain(t.title),
+    key: plain(`${t.title} ${t.cast} ${t.director}`),
   };
 });
 
@@ -39,6 +41,13 @@ DATA.forEach((x) => {
   x.before.sort(chrono);
   x.after.sort(chrono);
 });
+
+/** Characters with their searchable names and the titles they appear in. */
+export const CHARACTERS = HEROES.map((c) => ({
+  name: c.name,
+  names: [c.name, ...c.aka].map(plain),
+  titles: new Set(c.in.map((t) => byTitle.get(t)).filter(Boolean)),
+}));
 
 /** Why `later` builds on `earlier`: what carries over between them. */
 export const why = (later, earlier) => LINKS[later.title]?.[earlier.title] ?? '';

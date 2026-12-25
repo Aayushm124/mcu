@@ -18,8 +18,15 @@
   box-sizing: border-box;
   min-width: 0;
 }
+/* Clipping on html as well keeps body's own clip on body, so tilted cards near the edge can't widen the page. */
 html {
   scroll-padding-top: 72px;
+  overflow-x: clip;
+}
+/* No page scrolling behind the intro or the watch path */
+html:has(body.introing),
+html:has(body.pathing) {
+  overflow: hidden;
 }
 body {
   margin: 0;

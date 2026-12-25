@@ -6,6 +6,15 @@ export const $ = (id) => document.getElementById(id);
 export const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+/** Plain form for matching: "Spider-Man", "spiderman" and "Spider-man:" all compare equal, accents ignored. */
+export const plain = (s) =>
+  String(s)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f.\-'’…?*]/g, '')
+    .replace(/[^\p{L}\p{N}&]+/gu, ' ')
+    .trim();
+
 export const formatDate = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Parse YYYY-MM-DD as a local date (not UTC). */
