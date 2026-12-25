@@ -11,6 +11,7 @@ An unofficial fan index of every Marvel Studios film and Disney+ series, from *I
 - **Timeline tree (three.js)**: a 3D tree built from the *Luminous Timeline Tree* concept model. 78 braided strands of woven dark-green thread twist up the trunk and curl out into three boughs, over 54 tangled roots, a breathing emerald heart glow and drifting ground mist. Each bough sits in its own nebula cloud: rose-emerald (Phase 4), aqua-emerald (Phase 5) and amber-chartreuse (Phase 6). Every title is a white-gold star: the Infinity Saga (Phases 1–3) around the trunk, the Multiverse Saga inside its bough's cloud. The first time you reach it, threads of light rush past, the camera zooms in, there's a flash and the tree grows from its roots. Later visits get a quick version, and a Replay button plays it again. Hover a light to see threads to everything you should watch before it. Pick a phase from its label or chip and the camera flies to that branch, its 3D emblem appears, and a themed panel lists its films and series. three.js only downloads when you scroll near the section.
 - **Assembling (Phase 1)**: the word HEROES is built from metal pieces, one letter for each of the phase's six films, whose names appear as their letters lock. When the last one lands, the word turns gold. The letter shapes are this site's own, and the loop takes about 15 seconds.
 - **The gathering (Phase 3)**: open the phase and six rough crystal stones float above the trunk, bobbing and spinning with sparkle trails. Every ten seconds they spiral together into a burst of white light. The stone models come from tools/blender/stones_src and are converted for the site in Blender.
+- **Fracture (Phase 4)**: a mirror is struck, cracks and bursts, and every shard becomes a window into a different invented world, drawn in a shader. The shards snap back together with the cracks still glowing. The loop takes 14 seconds.
 - **Incursions (Phase 6)**: open the Incursions phase and a 12-second loop plays above its branch. An alternate amber Earth drifts in from deep space toward our blue world, the sky turns red, lightning arcs between the atmospheres, and on contact there's a flash, a shake and a burst of fragments. The planet surfaces and clouds are rendered in Blender.
 - **Detail panel**: release date, phase, director, cast, synopsis and previous/next navigation through the release timeline.
 - **Archive**: a "Browse all" button opens the full list, sortable by phase, newest first or A–Z, with Movies / Series filters.
@@ -54,6 +55,7 @@ npm run format    # format the code with Prettier
 │   │   ├── timeline.js        # three.js timeline tree, opening sequence, phase panels
 │   │   ├── incursion.js       # Phase 6 incursion: two Earths colliding
 │   │   ├── assembling.js      # Phase 1: HEROES, one letter per film
+│   │   ├── fracture.js        # Phase 4: a mirror breaking into windows on other worlds
 │   │   ├── gathering.js       # Phase 3: floating crystal stones
 │   │   ├── path.js            # 3D watch-path road with the glowing string
 │   │   ├── intro.js           # anime.js opening sequence and page reveal

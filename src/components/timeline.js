@@ -14,6 +14,7 @@ import { openDetail } from './detail.js';
 import { buildIncursion } from './incursion.js';
 import { buildGathering } from './gathering.js';
 import { buildAssembling } from './assembling.js';
+import { buildFracture } from './fracture.js';
 
 /*
   The timeline tree, built from the "3D Luminous Timeline Tree" concept model:
@@ -699,10 +700,10 @@ function buildTree() {
 
 // ---------- phase emblems (plan 1: each phase's own 3D motif) ----------
 
-const PULL = 1.4; // how far in front of the branch the Phase 1 word stands
+const PULL = 1.4; // how far in front of the branch the Phase 1 and 4 scenes stand
 const phaseDistance = () => (stage.clientWidth < 700 ? 11 : 6);
 
-/** How much of the scene is visible beside the panel at the distance of the Phase 1 word, in scene units. */
+/** How much of the scene is visible beside the panel at the distance of the Phase 1 and 4 scenes, in scene units. */
 function phaseView() {
   const W = stage.clientWidth;
   const phone = W <= 700;
@@ -711,14 +712,22 @@ function phaseView() {
   return { width: (height * free) / stage.clientHeight, phone };
 }
 
+/** The direction a phase is viewed from, and the turn that makes something face it. */
+function towardsCamera(p) {
+  const out = new THREE.Vector3(phaseObj[p].anchor.x, 0, phaseObj[p].anchor.z);
+  if (out.lengthSq() < 0.01) out.set(0, 0, 1);
+  out.normalize();
+  return { out, facing: Math.atan2(out.x, out.z) };
+}
+
 function buildEmblems() {
   const make = {
     // Assembling: the word HEROES, built from metal pieces, one letter per film
     1: (c) => {
-      const out = new THREE.Vector3(phaseObj[1].anchor.x, 0, phaseObj[1].anchor.z).normalize();
+      const { out, facing } = towardsCamera(1);
       const e = buildAssembling(
         { glow: incursionTex.glow, star: incursionTex.star, env: crystalEnv },
-        { colour: c, films: byPhase(1).map((x) => x.title), view: phaseView, facing: Math.atan2(out.x, out.z), calm },
+        { colour: c, films: byPhase(1).map((x) => x.title), view: phaseView, facing, calm },
       );
       // in front of the trunk, on the camera's side; lower on phones, where the header covers the top
       e.children[0].position
@@ -744,24 +753,16 @@ function buildEmblems() {
     },
     // The gathering: six faceted gems float, then are drawn together
     3: () => buildGathering({ glow: incursionTex.glow, star: incursionTex.star, env: crystalEnv }),
-    // Fracture: shards splintering apart
+    // Fracture: a mirror breaks, and every shard looks into a different world
     4: (c) => {
-      const g = new THREE.Group();
-      for (let i = 0; i < 12; i++) {
-        const m = new THREE.Mesh(
-          new THREE.TetrahedronGeometry(0.1 + rand() * 0.12),
-          glowMat(i % 3 ? c : '#ffffff', 0.9),
-        );
-        m.userData.dir = new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).normalize();
-        g.add(m);
-      }
-      g.userData.spin = (t) =>
-        g.children.forEach((m, i) => {
-          const d = 0.25 + ((Math.sin(t * 0.9 + i) + 1) / 2) * 0.45;
-          m.position.copy(m.userData.dir).multiplyScalar(d);
-          m.rotation.set(t + i, t * 1.3, 0);
-        });
-      return g;
+      const { out, facing } = towardsCamera(4);
+      const tex = { glow: incursionTex.glow, star: incursionTex.star };
+      const e = buildFracture(tex, { colour: c, view: phaseView, facing, calm });
+      e.children[0].position
+        .copy(out)
+        .multiplyScalar(PULL)
+        .setY(innerWidth < 700 ? -1.05 : -0.3);
+      return e;
     },
     // Quantum: nested orbits around a bright core
     5: (c) => {
@@ -996,6 +997,7 @@ function panelHTML(p) {
     <p class="tlp-tag">${esc(P.tagline)}</p>
     ${p === 1 ? '<p class="tlp-note">Above the branch: six letters for six films. The word is only complete when the last one lands.</p>' : ''}
     ${p === 3 ? '<p class="tlp-note">Above the branch: six stones of light, drawn together as the saga reaches its end.</p>' : ''}
+    ${p === 4 ? '<p class="tlp-note">Above the branch: a mirror breaks, and every shard looks into a different world.</p>' : ''}
     ${p === 6 ? '<p class="tlp-note">Above the branch: an incursion, as two Earths from different universes drift into each other.</p>' : ''}
     <div class="tlp-stats">
       <span>${films} film${films === 1 ? '' : 's'}</span>
