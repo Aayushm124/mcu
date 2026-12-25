@@ -53,6 +53,12 @@ export const CHARACTERS = HEROES.map((c) => ({
 /** Why `later` builds on `earlier`: what carries over between them. */
 export const why = (later, earlier) => LINKS[later.title]?.[earlier.title] ?? '';
 
+/** Direct prerequisites of x with the most important one first (the order they are written in links.js). */
+export const mainBefore = (x) => {
+  const order = Object.keys(LINKS[x.title] ?? {});
+  return [...x.before].sort((a, b) => order.indexOf(a.title) - order.indexOf(b.title));
+};
+
 /** Every title on the road to x (prerequisites of prerequisites…), in release order. */
 export const ancestors = (x) => {
   const seen = new Set();

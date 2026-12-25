@@ -1,6 +1,7 @@
 import anime from 'animejs/lib/anime.es.js';
 import { $, esc, calm } from '../lib/utils.js';
 import { DATA, ancestors, why } from '../lib/data.js';
+import { spoilersShown, spoilerLabel, toggleSpoilers } from '../lib/spoilers.js';
 import { cardHTML } from './card.js';
 import { openDetail } from './detail.js';
 
@@ -14,13 +15,6 @@ let focus = 0; // index of the focused card
 let rootIndex = 0;
 let raf = 0;
 const progress = { v: 1 }; // how much of the string is drawn (0–1)
-
-// The "why it connects" notes give away plot, so they stay veiled until the viewer reveals them.
-const SPOIL_KEY = 'mcu-reel-spoilers';
-let spoilers = false;
-try {
-  spoilers = localStorage.getItem(SPOIL_KEY) === '1';
-} catch {}
 
 let stage, track, canvas, ctx;
 
@@ -121,7 +115,7 @@ function explain(x) {
     return;
   }
   const rows = linksFor(x).filter((l) => l.text);
-  box.className = `plink ${spoilers ? 'open' : 'veiled'}`;
+  box.className = `plink ${spoilersShown() ? 'open' : 'veiled'}`;
   box.innerHTML = `
     <div class="pl-rows">${rows
       .map(
@@ -131,7 +125,7 @@ function explain(x) {
         </div>`,
       )
       .join('')}</div>
-    <button class="pl-toggle" type="button" data-spoil>${spoilers ? 'Hide spoilers' : 'Contains spoilers · Reveal'}</button>`;
+    <button class="pl-toggle" type="button" data-spoil>${spoilerLabel()}</button>`;
 }
 
 function build(animate) {
@@ -286,10 +280,7 @@ export function initPath() {
   $('pdetail').addEventListener('click', () => openDetail(list[focus].i));
   $('plink').addEventListener('click', (e) => {
     if (!e.target.closest('[data-spoil], .veiled .pl-rows')) return;
-    spoilers = !spoilers;
-    try {
-      localStorage.setItem(SPOIL_KEY, spoilers ? '1' : '0');
-    } catch {}
+    toggleSpoilers();
     explain(list[focus]);
   });
   $('proot').addEventListener('click', () => openPath(list[focus].i));

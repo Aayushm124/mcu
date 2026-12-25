@@ -13,6 +13,7 @@ import { cardHTML } from './card.js';
 import { openDetail } from './detail.js';
 import { buildIncursion } from './incursion.js';
 import { buildGathering } from './gathering.js';
+import { buildAssembling } from './assembling.js';
 
 /*
   The timeline tree, built from the "3D Luminous Timeline Tree" concept model:
@@ -698,28 +699,33 @@ function buildTree() {
 
 // ---------- phase emblems (plan 1: each phase's own 3D motif) ----------
 
+const PULL = 1.4; // how far in front of the branch the Phase 1 word stands
+const phaseDistance = () => (stage.clientWidth < 700 ? 11 : 6);
+
+/** How much of the scene is visible beside the panel at the distance of the Phase 1 word, in scene units. */
+function phaseView() {
+  const W = stage.clientWidth;
+  const phone = W <= 700;
+  const height = 2 * (phaseDistance() - PULL) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const free = phone ? W : W - ($('tl-panel').offsetWidth || 0) - 32;
+  return { width: (height * free) / stage.clientHeight, phone };
+}
+
 function buildEmblems() {
   const make = {
-    // Assembling: a blueprint frame being built
+    // Assembling: the word HEROES, built from metal pieces, one letter per film
     1: (c) => {
-      const g = new THREE.Group();
-      g.add(
-        new THREE.LineSegments(
-          new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(0.6, 1)),
-          new THREE.LineBasicMaterial({ color: c }),
-        ),
+      const out = new THREE.Vector3(phaseObj[1].anchor.x, 0, phaseObj[1].anchor.z).normalize();
+      const e = buildAssembling(
+        { glow: incursionTex.glow, star: incursionTex.star, env: crystalEnv },
+        { colour: c, films: byPhase(1).map((x) => x.title), view: phaseView, facing: Math.atan2(out.x, out.z), calm },
       );
-      g.add(
-        new THREE.LineSegments(
-          new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(0.3, 0)),
-          new THREE.LineBasicMaterial({ color: '#ffffff' }),
-        ),
-      );
-      g.userData.spin = (t) => {
-        g.rotation.y = t * 0.6;
-        g.children[1].rotation.x = -t;
-      };
-      return g;
+      // in front of the trunk, on the camera's side; lower on phones, where the header covers the top
+      e.children[0].position
+        .copy(out)
+        .multiplyScalar(PULL)
+        .setY(innerWidth < 700 ? -0.55 : 0.2);
+      return e;
     },
     // Expanding: a ringed world
     2: (c) => {
@@ -871,6 +877,12 @@ function fitOverview(keepDirection = true) {
 }
 
 function flyTo(pos, target, duration = 1200) {
+  if (calm) {
+    // reduced motion: cut straight to the new view
+    camera.position.copy(pos);
+    controls.target.copy(target);
+    return Promise.resolve();
+  }
   const p0 = camera.position.clone();
   const t0 = controls.target.clone();
   const o = { t: 0 };
@@ -878,7 +890,7 @@ function flyTo(pos, target, duration = 1200) {
   return anime({
     targets: o,
     t: 1,
-    duration: calm ? 1 : duration,
+    duration,
     easing: 'easeInOutCubic',
     update: () => {
       camera.position.lerpVectors(p0, pos, o.t);
@@ -982,6 +994,7 @@ function panelHTML(p) {
     <p class="tlp-saga">${P.saga} · Phase ${p}</p>
     <h3 class="tlp-name">${esc(P.name)}</h3>
     <p class="tlp-tag">${esc(P.tagline)}</p>
+    ${p === 1 ? '<p class="tlp-note">Above the branch: six letters for six films. The word is only complete when the last one lands.</p>' : ''}
     ${p === 3 ? '<p class="tlp-note">Above the branch: six stones of light, drawn together as the saga reaches its end.</p>' : ''}
     ${p === 6 ? '<p class="tlp-note">Above the branch: an incursion, as two Earths from different universes drift into each other.</p>' : ''}
     <div class="tlp-stats">
@@ -1048,7 +1061,7 @@ export function focusOn(p) {
   const out = new THREE.Vector3(o.anchor.x, 0, o.anchor.z);
   if (out.lengthSq() < 0.01) out.set(0, 0, 1);
   out.normalize();
-  const dist = stage.clientWidth < 700 ? 11 : 6;
+  const dist = phaseDistance();
   flyTo(
     target
       .clone()

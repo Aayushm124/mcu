@@ -301,7 +301,7 @@ body.pathing {
     filter 0.35s,
     opacity 0.35s;
 }
-.plink.veiled .pl-text {
+.veiled .pl-text {
   filter: blur(6px);
   opacity: 0.75;
   user-select: none;
@@ -319,7 +319,7 @@ body.pathing {
   font-weight: 600;
   cursor: pointer;
 }
-.plink.open .pl-toggle {
+.open .pl-toggle {
   border-color: var(--line);
   background: none;
   color: var(--mut);

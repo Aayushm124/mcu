@@ -333,6 +333,7 @@ export default [
     cast: 'Oscar Isaac, May Calamawy, Ethan Hawke',
     synopsis: 'A man with dissociative identity disorder is tied to an Egyptian moon god.',
     hue: 45,
+    standalone: 'It tells its own story from start to finish, with almost no ties to other titles.',
   },
   {
     title: 'Doctor Strange in the Multiverse of Madness',
@@ -383,6 +384,7 @@ export default [
     cast: 'Gael García Bernal, Laura Donnelly',
     synopsis: 'Black-and-white horror special: monster hunters gather to compete for a powerful relic.',
     hue: 0,
+    standalone: 'A one-off special with its own characters and its own corner of the world.',
   },
   {
     title: 'Black Panther: Wakanda Forever',
@@ -463,6 +465,8 @@ export default [
     cast: 'Jennifer Hale, Cal Dodd, Lenore Zann (voices)',
     synopsis: 'Animated revival continuing the 1990s X-Men after the loss of Professor X.',
     hue: 50,
+    standalone:
+      'It sits apart from the films and carries on from the 1990s X-Men animated series, so only that is worth seeing first.',
     nextSeason: { number: 3, release: '2027' },
   },
   {
@@ -494,6 +498,7 @@ export default [
     cast: 'Hudson Thames, Colman Domingo (voices)',
     synopsis: "Animated: a freshman Peter Parker's early days as Spider-Man, under Norman Osborn's wing.",
     hue: 5,
+    standalone: 'It has its own version of Peter Parker, in a different timeline from the films.',
     nextSeason: { number: 2, release: '2027-01-13' },
   },
   {

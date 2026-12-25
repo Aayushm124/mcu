@@ -1,5 +1,6 @@
 import { $, esc, formatDate, daysUntil } from '../lib/utils.js';
-import { DATA, neighbours, typeLabel } from '../lib/data.js';
+import { DATA, mainBefore, neighbours, typeLabel, why } from '../lib/data.js';
+import { spoilersShown, spoilerLabel, toggleSpoilers } from '../lib/spoilers.js';
 import { cardHTML } from './card.js';
 import { openPath } from './path.js';
 
@@ -13,6 +14,41 @@ const status = (x) => {
 const pathButton = (x) =>
   x.before.length || x.after.length ? `<button class="pathbtn" data-path="${x.i}">See the path</button>` : '';
 
+const FEW = 3; // notes shown before "Show more"
+
+/** How this title connects to others: what it picks up from, then what it leads to. */
+function connections(x) {
+  const rows = [
+    ...mainBefore(x).map((y) => ({ lead: 'Picks up from', y, text: why(x, y) })),
+    ...x.after.map((y) => ({ lead: 'Leads to', y, text: why(y, x) })),
+  ].filter((r) => r.text);
+  if (!rows.length) return '';
+  // keep both directions in view: when there are many, the first "leads to" moves up into the short list
+  const firstAfter = rows.findIndex((r) => r.lead === 'Leads to');
+  if (firstAfter >= FEW) rows.splice(FEW - 1, 0, ...rows.splice(firstAfter, 1));
+  const extra = rows.length - FEW;
+  return `
+    <section class="links ${spoilersShown() ? 'open' : 'veiled'}" aria-labelledby="links-h">
+      <div class="links-h">
+        <h3 id="links-h">How it connects</h3>
+        <button class="pl-toggle" type="button" data-spoil>${spoilerLabel()}</button>
+      </div>
+      ${rows
+        .map(
+          (r, k) => `<div class="pl-row"${k >= FEW ? ' hidden' : ''}>
+            <span class="pl-lead">${r.lead} <button type="button" data-go="${r.y.i}">${esc(r.y.title)}</button></span>
+            <p class="pl-text">${esc(r.text)}</p>
+          </div>`,
+        )
+        .join('')}
+      ${extra > 0 ? `<button class="links-more" type="button" data-more>Show ${extra} more</button>` : ''}
+    </section>`;
+}
+
+/** Released titles that need nothing else watched first say so, instead of showing an empty path. */
+const standalone = (x) =>
+  x.standalone ? `<p class="solo"><b>Standalone, watch it any time.</b> ${esc(x.standalone)}</p>` : '';
+
 /** Open the detail panel for title index i. */
 export function openDetail(i) {
   const x = DATA[i];
@@ -24,20 +60,23 @@ export function openDetail(i) {
       <h2 id="dt">${esc(x.title)}</h2>
       <div class="meta"><span>${typeLabel(x)}</span><span>Phase ${x.phase}</span><span>${status(x)}</span></div>
       <p>${esc(x.synopsis)}</p>
+      ${standalone(x)}
       <dl class="facts">
         <dt>Release</dt><dd>${formatDate(x.date)}</dd>
         <dt>${x.type === 'film' ? 'Director' : 'Lead creative'}</dt><dd>${esc(x.director)}</dd>
         <dt>Starring</dt><dd>${esc(x.cast)}</dd>
         ${x.season ? `<dt>Season ${x.season.number}</dt><dd>${x.season.text}</dd>` : ''}
       </dl>
+      ${connections(x)}
+      ${pathButton(x)}
       <div class="nav">
         ${prev ? `<button data-go="${prev.i}">← ${esc(prev.title)}</button>` : ''}
         ${next ? `<button data-go="${next.i}">${esc(next.title)} →</button>` : ''}
       </div>
-      ${pathButton(x)}
     </div>`;
   const dlg = $('dlg');
   if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
   $('xb').focus();
 }
 
@@ -48,6 +87,20 @@ export function initDetail() {
     if (go) return openDetail(+go.dataset.go);
     const path = e.target.closest('[data-path]');
     if (path) return openPath(+path.dataset.path);
+    if (e.target.closest('[data-spoil], .veiled .pl-text')) {
+      const shown = toggleSpoilers();
+      const box = dlg.querySelector('.links');
+      box.classList.toggle('open', shown);
+      box.classList.toggle('veiled', !shown);
+      box.querySelector('[data-spoil]').textContent = spoilerLabel();
+      return;
+    }
+    const more = e.target.closest('[data-more]');
+    if (more) {
+      dlg.querySelectorAll('.links .pl-row[hidden]').forEach((r) => (r.hidden = false));
+      more.remove();
+      return;
+    }
     if (e.target.id === 'xb' || e.target === dlg) dlg.close();
   });
 }
