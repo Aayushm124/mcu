@@ -72,7 +72,7 @@ export function initLands(globe) {
     look();
   });
   canvas.addEventListener('pointerleave', () => ((mouse = null), (tip.hidden = true), globe.point(0)));
-  setInterval(() => !stage.hidden && look(), 160);
+  setInterval(() => mouse && !stage.hidden && look(), 160);
   canvas.addEventListener('pointerup', (e) => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
     const r = canvas.getBoundingClientRect();

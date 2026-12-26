@@ -44,3 +44,18 @@
     transform: translate(-2%, -1%);
   }
 }
+/* Secret Wars covers the entire viewport with its own backdrop */
+body.warring > .amb {
+  display: none;
+}
+/* Mobile GPUs choke on full-screen animated SVG feTurbulence + overlay blend + large CSS blur */
+@media (max-width: 760px), (pointer: coarse) {
+  .beam {
+    filter: none;
+    opacity: 0.65;
+  }
+  .amb::after {
+    display: none;
+    animation: none;
+  }
+}

@@ -1,4 +1,4 @@
-import { $, calm } from '../lib/utils.js';
+import { $, calm, mobile } from '../lib/utils.js';
 
 /*
   The Secret Wars tab, drawn as one slab broken into shards that green energy holds together.
@@ -276,7 +276,7 @@ export function initSecretWarsTab() {
   const flying = () => built < 0.75 + shards.length * 0.05;
 
   function paint() {
-    const next = (tab.clientWidth / W) * Math.min(3, Math.max(1, devicePixelRatio || 1));
+    const next = (tab.clientWidth / W) * Math.min(mobile ? 1.75 : 3, Math.max(1, devicePixelRatio || 1));
     if (!next || Math.abs(next - scale) < 0.01) return;
     scale = next;
     canvas.width = Math.round((W + PAD * 2) * scale);
@@ -400,8 +400,8 @@ export function initSecretWarsTab() {
     const now = ms / 1000;
     const dt = Math.min(0.05, now - last);
     const busy = flying() || spread > 0.01 || hover || now - slam.at < 1.5 || gold % 1;
-    // the idle beat is slow, so half the frames are enough for it
-    if (!busy && now - last < 0.03) return play();
+    // the idle beat is slow, so fewer frames are enough for it (especially on phones)
+    if (!busy && now - last < (mobile ? 0.08 : 0.03)) return play();
     last = now;
     if (built >= 0) built += dt;
 

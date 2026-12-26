@@ -1,4 +1,4 @@
-import { $, calm } from '../lib/utils.js';
+import { $, calm, mobile } from '../lib/utils.js';
 import { initLands } from './lands.js';
 import { initSecretWarsTab } from './swTab.js';
 
@@ -10,8 +10,8 @@ import { initSecretWarsTab } from './swTab.js';
 
 const HASH = '#secret-wars';
 const SEEN = 'sw-opening-seen';
-// phones get coarser ground and fewer trees
-const phone = Math.min(innerWidth, innerHeight) <= 600;
+// phones and tablets get coarser ground and fewer trees
+const phone = mobile;
 const MODEL = `./models/battleworld${phone ? '-phone' : ''}.bin`;
 /* global __GLOBE_BYTES__ */
 const MODEL_BYTES = __GLOBE_BYTES__[phone ? 1 : 0]; // from vite.config.js
