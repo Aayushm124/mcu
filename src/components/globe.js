@@ -603,6 +603,9 @@ export async function createGlobe({ stage, canvas, file }) {
       parts.quality = quality;
       return out;
     },
+    pause() {
+      resting = true;
+    },
     photosDone() {
       resting = false;
       resize();

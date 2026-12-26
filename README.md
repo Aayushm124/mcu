@@ -155,7 +155,7 @@ python tools/world/build.py 95 public/models/battleworld-phone.bin .5  # phones:
 - `tools/world/map.npz` holds the shape of every land.
 - `src/components/globeWorld.js` reads the file and draws only the lands that can be seen. `globeShapes.js` has the small shapes: trees, towers, roofs.
 - `src/components/globe.js` has the green energy, the lamps and the camera, including the flight down to a land.
-- `src/components/lands.js` is the panel of a land. `src/components/landDetails.js` is its “More details” page. The texts of all 41 lands are in `src/data/lands.js`. To add a picture of your own to a land, put it in `public/images/lands/` and set `picture: 'name.webp'`.
+- `src/components/lands.js` is the panel of a land. `src/components/landDetails.js` is its “More details” page. The stories of all 41 lands live in `src/data/lands.js`, and their comic artwork, visual world guides, landmarks and character portraits/profiles live in `src/data/landVisuals.js` with local WebP images in `public/images/lands/` and `public/images/characters/`.
 
 ## The Secret Wars opening
 
