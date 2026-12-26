@@ -7,3 +7,7 @@ dist/
 tools/blender/out/
 __pycache__/
 *.pyc
+tools/audio/*.wav
+tools/audio/*.onnx
+tools/audio/*.bin
+tools/audio/*.json.tmp

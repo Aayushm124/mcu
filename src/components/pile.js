@@ -135,6 +135,13 @@ export function placeHits() {
   state.hits.forEach((x, k) => {
     const o = state.nodes.find((n) => n.x === x);
     if (!o) return;
+    if (!o.el.classList.contains('hit')) {
+      // a search during the entrance: this card stops flying in and stands straight at once
+      const inner = o.el.firstElementChild;
+      anime.remove(inner);
+      inner.style.transform = '';
+      inner.style.opacity = '';
+    }
     o.el.classList.add('hit');
     o.el.classList.toggle('hero', k === 0);
 
@@ -163,6 +170,7 @@ export function pileIn() {
   if (calm) return;
   const W = cloud.clientWidth;
   const H = cloud.clientHeight;
+  if (!W) return; // hidden: the visitor arrived straight at Secret Wars
   const F = state.nodes.filter((o) => o.feat);
   const targets = F.map((o) => o.el.firstElementChild);
   anime.remove(targets);

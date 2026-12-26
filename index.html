@@ -82,9 +82,32 @@
         <button class="chip" data-t="all" aria-pressed="true">All</button>
         <button class="chip" data-t="film" aria-pressed="false">Movies</button>
         <button class="chip" data-t="series" aria-pressed="false">Series</button>
+        <span class="chip-gap" aria-hidden="true"></span>
+        <button class="sw-tab" id="sw-tab" type="button" aria-pressed="false"><span>Secret Wars</span></button>
       </div>
       <p class="lead" id="lead" aria-live="polite"></p>
     </header>
+
+    <section class="sw" id="sw" aria-labelledby="sw-title" hidden>
+      <canvas id="sw-canvas" aria-label="A turning globe made of 41 lands, held together by dark green energy"></canvas>
+      <div class="sw-text">
+        <p class="sw-from">Based on the 2015 comics</p>
+        <h2 id="sw-title">Secret Wars</h2>
+        <p>Many worlds died. This is what one ruler built from the pieces.</p>
+      </div>
+      <!-- what the voice says at the end of the opening (assembly.js) -->
+      <p class="sw-hail" aria-hidden="true">
+        <span>All hail</span><span>All hail</span><span>God Emperor</span><span>Doom</span>
+      </p>
+      <div class="sw-tip" id="sw-tip" hidden></div>
+      <aside class="sw-land" id="sw-land" aria-live="polite"></aside>
+      <article class="sw-details" id="sw-details" hidden></article>
+      <div class="sw-foot">
+        <p>Drag to turn it. Pick a land to explore.</p>
+        <button type="button" id="sw-again">Play the opening again</button>
+      </div>
+      <p class="sw-status" id="sw-status" role="status"></p>
+    </section>
 
     <section class="hero">
       <div>
