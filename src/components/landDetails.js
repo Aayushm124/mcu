@@ -286,40 +286,31 @@ export function initLandDetails(globe, { go }) {
       <section class="det-compare-sec">
         <div class="det-sec-head">
           <h3>Origin world vs. Battleworld</h3>
-          <p class="det-sub">Drag the divider left or right to compare the original comic era with Doom’s Battleworld.</p>
-        </div>
-        <div class="det-wipe" style="--split:50%">
-          <div class="det-wipe-layer bw">
-            <img class="det-wipe-img" src="${heroSrc}" alt="${esc(`${NAMES[n]} — Battleworld comic art`)}"
-                 width="${v.hero.w}" height="${v.hero.h}" loading="lazy" />
-          </div>
-          <div class="det-wipe-layer orig">
-            <img class="det-wipe-img" src="./images/origins/${d.compare.originImg}"
-                 alt="${esc(`${d.compare.originTitle} — original comic art`)}"
-                 width="${d.compare.originW}" height="${d.compare.originH}" loading="lazy" />
-          </div>
-          <span class="det-wipe-pill orig" aria-hidden="true">Original · ${esc(d.compare.originLabel)}</span>
-          <span class="det-wipe-pill bw" aria-hidden="true">Battleworld · ${esc(v.hero.source)}</span>
-          <div class="det-wipe-line" aria-hidden="true"></div>
-          <span class="det-wipe-handle" aria-hidden="true">◄ ►</span>
-          <input class="det-wipe-range" type="range" min="0" max="100" value="50"
-                 aria-label="Slide to compare ${esc(d.compare.originTitle)} with Battleworld's ${esc(NAMES[n])}" />
+          <p class="det-sub">How this domain’s classic comic era compares with the version Doom forged for Battleworld. Click either artwork to inspect full-size.</p>
         </div>
         <div class="det-compare">
-          <div class="det-cmp-col origin">
-            <div class="det-cmp-top">
+          <article class="det-cmp-col origin">
+            <button type="button" class="det-cmp-art" data-zoom="origin" aria-label="View full original comic cover: ${esc(d.compare.originTitle)}">
+              <img src="./images/origins/${d.compare.originImg}" alt="${esc(`${d.compare.originTitle} — original comic art`)}"
+                   width="${d.compare.originW}" height="${d.compare.originH}" loading="lazy" />
+              <span class="det-cmp-pill">${esc(d.compare.originLabel)}</span>
+            </button>
+            <div class="det-cmp-body">
               <span class="det-cmp-tag">Original comics · ${esc(d.compare.originTitle)}</span>
-              <button type="button" class="det-cmp-zoom" data-zoom="origin">View cover ↗</button>
+              <p>${esc(d.compare.origin)}</p>
             </div>
-            <p>${esc(d.compare.origin)}</p>
-          </div>
-          <div class="det-cmp-col twist">
-            <div class="det-cmp-top">
-              <span class="det-cmp-tag">How Doom twisted it</span>
-              <button type="button" class="det-cmp-zoom" data-zoom="hero">View art ↗</button>
+          </article>
+          <article class="det-cmp-col twist">
+            <button type="button" class="det-cmp-art" data-zoom="hero" aria-label="View full Battleworld artwork: ${esc(NAMES[n])}">
+              <img src="${heroSrc}" alt="${esc(`${NAMES[n]} — Battleworld comic art`)}"
+                   width="${v.hero.w}" height="${v.hero.h}" loading="lazy" />
+              <span class="det-cmp-pill">${esc(v.hero.source)}</span>
+            </button>
+            <div class="det-cmp-body">
+              <span class="det-cmp-tag">How Doom twisted it · Battleworld</span>
+              <p>${esc(d.compare.twist)}</p>
             </div>
-            <p>${esc(d.compare.twist)}</p>
-          </div>
+          </article>
         </div>
       </section>
 
@@ -521,11 +512,6 @@ ${
       if (kind === 'gallery') return openLightbox(2 + +zoom.dataset.idx);
       if (kind === 'char') return openLightbox(buildSlides(open).findIndex((s) => s.person === +zoom.dataset.idx));
     }
-  });
-
-  page.addEventListener('input', (e) => {
-    const range = e.target.closest('.det-wipe-range');
-    if (range) range.closest('.det-wipe')?.style.setProperty('--split', `${range.value}%`);
   });
 
   addEventListener('keydown', (e) => {
