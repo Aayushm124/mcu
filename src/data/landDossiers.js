@@ -1,6 +1,6 @@
 // Tactical dossiers for all 41 Battleworld lands:
 //   rules: Doom's Law & local rules   ratings: danger / magicTech / loyalty (0-100)
-//   compare: Origin World vs. Battleworld   relations: border tensions, wars & alliances
+//   compare: Origin World vs. Battleworld (with original-era artwork)   relations: border tensions, wars & alliances
 //   factions: per-character role tag   alsoIn: cross-links to other domains where this character appears
 
 export const FACTIONS = {
@@ -38,6 +38,10 @@ export const LAND_DOSSIERS = {
         'Bruce Banner was exiled by the Illuminati to the alien world of Sakaar, where he became a gladiator and overthrew the Red King.',
       twist:
         "Doom turned Sakaar's gladiator myth into a savage, gamma-soaked Hulk wilderness ruled by a Hulk Red King—and sent gladiator Steve Rogers riding Devil Dinosaur to kill him.",
+      originImg: 'greenland-origin.webp',
+      originLabel: 'Incredible Hulk #92 (2006)',
+      originW: 600,
+      originH: 792,
     },
     relations: [
       {
@@ -91,6 +95,10 @@ export const LAND_DOSSIERS = {
         "An older, radiation-mad Bruce Banner survived nuclear war to rule Earth's last city as the tyrannical Maestro.",
       twist:
         "On Battleworld, Dystopia is a sanctioned barony, the rebel 'Thing' is secretly General Thunderbolt Ross, and the Maestro plots to steal the Destroyer armor to dethrone Doom.",
+      originImg: 'dystopia-origin.webp',
+      originLabel: 'Future Imperfect #1 (1992)',
+      originW: 663,
+      originH: 969,
     },
     relations: [
       {
@@ -133,6 +141,10 @@ export const LAND_DOSSIERS = {
         'A time-travel accident killed young Charles Xavier, letting Apocalypse conquer North America while Magneto led the X-Men.',
       twist:
         "Doom preserved Apocalypse's empire as a permanent Battleworld domain where the Legacy Virus and the Phoenix Force push both sides toward extinction.",
+      originImg: 'domain-of-apocalypse-origin.webp',
+      originLabel: 'X-Men: Alpha #1 (1995)',
+      originW: 328,
+      originH: 500,
     },
     relations: [
       {
@@ -175,6 +187,10 @@ export const LAND_DOSSIERS = {
         "Khonshu worked from the shadows as a distant, ambiguous patron god speaking only through Marc Spector's fractured mind.",
       twist:
         "In Battleworld's Egyptia, Khonshu rules openly as a living god-baron with an order of werewolf Moon Knights and enslaved X-Men.",
+      originImg: 'egyptia-origin.webp',
+      originLabel: 'Moon Knight #1 (1980)',
+      originW: 640,
+      originH: 983,
     },
     relations: [
       {
@@ -227,6 +243,10 @@ export const LAND_DOSSIERS = {
         'Tony Stark hunted down villains and heroes who stole his Iron Man blueprints to keep his tech out of the wrong hands.',
       twist:
         'Doom turned the entire domain into an armored city trapped by a mystery virus—where James Rhodes is a Thor detective investigating a Stark family murder.',
+      originImg: 'technopolis-origin.webp',
+      originLabel: 'Iron Man #225 (1987)',
+      originW: 720,
+      originH: 1112,
     },
     relations: [
       {
@@ -271,6 +291,10 @@ export const LAND_DOSSIERS = {
       origin: "Marvel's heroes debuted in modern New York City amid Cold War science and cosmic threats.",
       twist:
         'Valley of Doom rewinds the entire Marvel cast to an 1872 Wild West boomtown where Steve Rogers is an honest sheriff and Tony Stark is a drunken tinkerer.',
+      originImg: 'valley-of-doom-origin.webp',
+      originLabel: 'Classic Marvel (1961)',
+      originW: 720,
+      originH: 1017,
     },
     relations: [
       {
@@ -326,6 +350,10 @@ export const LAND_DOSSIERS = {
         'A spider-virus gave Manhattan wall-crawling powers before turning citizens into monsters, until Peter Parker cured everyone.',
       twist:
         'Here Spider-Man lost. The Spider-Queen rules Manhattan permanently, forcing Agent Venom to cure heroes by mutating them into werewolves, vampires, and lizards instead.',
+      originImg: 'spider-island-origin.webp',
+      originLabel: 'Spider-Island (2011)',
+      originW: 720,
+      originH: 1092,
     },
     relations: [
       {
@@ -370,6 +398,10 @@ export const LAND_DOSSIERS = {
       origin: "Peter Parker and Mary Jane's marriage was erased in mainstream continuity, leaving Peter a solo hero.",
       twist:
         'In The Regency, Peter and MJ stayed married and had daughter Annie—forcing Peter to hang up the webs until the Regent comes after his family.',
+      originImg: 'the-regency-origin.webp',
+      originLabel: 'ASM Annual #21 (1987)',
+      originW: 640,
+      originH: 983,
     },
     relations: [
       {
@@ -412,6 +444,10 @@ export const LAND_DOSSIERS = {
       origin: "Neil Gaiman's Elizabethan universe saw Marvel heroes emerge 400 years early under Queen Elizabeth I.",
       twist:
         'On Battleworld, King James hunts Witchbreed mercilessly to hide his own mutant claws, while heaven-born Angela and Sera stalk the foggy streets.',
+      originImg: 'king-james-england-origin.webp',
+      originLabel: 'Marvel 1602 #1 (2003)',
+      originW: 477,
+      originH: 733,
     },
     relations: [
       {
@@ -444,6 +480,10 @@ export const LAND_DOSSIERS = {
       origin: 'A classic Marvel sword-and-sorcery realm of elves, wizards, and barbarian quests.',
       twist:
         'Doom dumped every leftover fantasy scrap of the dying multiverse onto one surreal floating island where Arkon searches endlessly for a homeland that no longer exists.',
+      originImg: 'weirdworld-origin.webp',
+      originLabel: 'Weirdworld (1977)',
+      originW: 400,
+      originH: 539,
     },
     relations: [
       {
@@ -477,6 +517,10 @@ export const LAND_DOSSIERS = {
         "Shang-Chi fought his criminal father in the modern world while K'un-Lun remained a hidden mystical city.",
       twist:
         "Battleworld merges wuxia legends with Marvel heroes: Zheng Zu rules K'un-Lun with the Ten Rings while Shang-Chi is a disgraced drunk mentoring outcast students.",
+      originImg: 'kun-lun-origin.webp',
+      originLabel: 'Master of Kung Fu (1974)',
+      originW: 720,
+      originH: 1086,
     },
     relations: [
       {
@@ -519,6 +563,10 @@ export const LAND_DOSSIERS = {
       origin: "Marvel's pastiche of classic super-teams—sometimes idealistic rulers, sometimes ruthless villains.",
       twist:
         "On Battleworld, Hyperion's Squadron runs Utopolis like a superpowered cartel, openly invading neighboring domains while Nighthawk secretly plots Hyperion's murder.",
+      originImg: 'utopolis-origin.webp',
+      originLabel: 'Squadron Supreme #1 (1985)',
+      originW: 400,
+      originH: 629,
     },
     relations: [
       {
@@ -552,6 +600,10 @@ export const LAND_DOSSIERS = {
         'Earth-691 was conquered by Martian invaders in 2001, leaving freedom fighter Killraven to lead human resistance.',
       twist:
         'Doom stitched the Martian-occupied wasteland onto Battleworld—where its desolate tunnels accidentally become the safest smuggling hub for anti-Doom rebels.',
+      originImg: 'new-mars-origin.webp',
+      originLabel: 'Killraven (1973)',
+      originW: 720,
+      originH: 1107,
     },
     relations: [
       {
@@ -584,6 +636,10 @@ export const LAND_DOSSIERS = {
       origin: 'Asgard was a mythic realm of Norse gods defending the Nine Realms independently.',
       twist:
         'Doom turned Asgard into Doomgard—a multiversal police precinct where dozens of variant Thors solve crimes in his name until a murder investigation exposes his lie.',
+      originImg: 'doomgard-origin.webp',
+      originLabel: 'Thor & Asgard (1962)',
+      originW: 438,
+      originH: 402,
     },
     relations: [
       {
@@ -621,6 +677,10 @@ export const LAND_DOSSIERS = {
       origin: 'Brian Braddock guarded the multiverse as Captain Britain from mystical Otherworld.',
       twist:
         "Higher Avalon shrinks Otherworld's mythic nobility into a single loyal barony—until Mister Sinister's schemes cost James Braddock his freedom.",
+      originImg: 'higher-avalon-origin.webp',
+      originLabel: 'Captain Britain #1 (1976)',
+      originW: 720,
+      originH: 993,
     },
     relations: [
       {
@@ -659,6 +719,10 @@ export const LAND_DOSSIERS = {
         'Spider-heroes from across the multiverse teamed up to survive the dimensional vampires known as the Inheritors.',
       twist:
         'On Battleworld, displaced Spider-heroes wake up stranded in a New York where Gwen Stacy died—and team up as the Web Warriors to topple Mayor Norman Osborn.',
+      originImg: 'arachnia-origin.webp',
+      originLabel: 'Spider-Verse (2014)',
+      originW: 720,
+      originH: 1123,
     },
     relations: [
       {
@@ -691,6 +755,10 @@ export const LAND_DOSSIERS = {
       origin: "A grim, world-shattering war between Earth's Mightiest Heroes and mutants over the Phoenix Force.",
       twist:
         'Battleworld turns the entire conflict into a sunny suburban street where six-year-old Avengers and X-Men fight over toys and the new kids on the block.',
+      originImg: 'marville-origin.webp',
+      originLabel: 'Avengers vs. X-Men #1 (2012)',
+      originW: 720,
+      originH: 1093,
     },
     relations: [
       {
@@ -752,6 +820,10 @@ export const LAND_DOSSIERS = {
       origin: 'Stephen Strange guarded Earth-616 from mystical threats from his Greenwich Village townhouse.',
       twist:
         "On Battleworld, Strange's island sanctuary is the sole vault of truth—hiding the Earth-616 survivors who will ultimately shatter Doom's world.",
+      originImg: 'isle-of-agamotto-origin.webp',
+      originLabel: 'Doctor Strange (1968)',
+      originW: 720,
+      originH: 1084,
     },
     relations: [
       {
@@ -799,6 +871,10 @@ export const LAND_DOSSIERS = {
         'Victor von Doom ruled a small, fiercely guarded Eastern European nation while scheming against Reed Richards.',
       twist:
         "After saving the remnants of reality with Molecule Man's power, Doom elevated Latveria into the capital of existence—with Galactus as his castle guard and Sue Storm as his queen.",
+      originImg: 'doomstadt-origin.webp',
+      originLabel: 'Latveria & Doom (1962)',
+      originW: 720,
+      originH: 1018,
     },
     relations: [
       {
@@ -837,6 +913,10 @@ export const LAND_DOSSIERS = {
         'The final incursion collided the mainstream Marvel Universe and the Ultimate Universe, ending both realities.',
       twist:
         'Doom fused scraps of both Manhattans into one crowded domain where double Tony Starks, double Hulks, and Miles Morales clash on the same streets.',
+      originImg: 'kingdom-of-manhattan-origin.webp',
+      originLabel: 'Ultimate Marvel (2000)',
+      originW: 720,
+      originH: 1093,
     },
     relations: [
       {
@@ -892,6 +972,10 @@ export const LAND_DOSSIERS = {
         'Cosmic godling Michael Korvac hid in Forest Hills, Queens, before clashing with the Avengers and the original Guardians of the Galaxy.',
       twist:
         'Battleworld promotes Korvac and Wonder Man into rival neighborhood lords—until memories of Earth-616 spread through The City like a contagion.',
+      originImg: 'the-city-origin.webp',
+      originLabel: 'The Korvac Saga (1978)',
+      originW: 640,
+      originH: 972,
     },
     relations: [
       {
@@ -924,6 +1008,10 @@ export const LAND_DOSSIERS = {
       origin: 'Captain America surrendered to stop the collateral damage, ending the superhero Civil War.',
       twist:
         'Here nobody surrendered. A prison-break blast carved America in two, locking President Stark and General America in a cold war that never healed.',
+      originImg: 'the-warzone-origin.webp',
+      originLabel: 'Civil War #1 (2006)',
+      originW: 600,
+      originH: 900,
     },
     relations: [
       {
@@ -975,6 +1063,10 @@ export const LAND_DOSSIERS = {
       origin: 'A talking duck trapped in a world of humans, cracking noir jokes at absurd human society.',
       twist:
         'Battleworld flips the joke completely: New Quack City is a gritty animal metropolis where Howard is the only human private eye.',
+      originImg: 'new-quack-city-origin.webp',
+      originLabel: 'Howard the Duck #1 (1976)',
+      originW: 720,
+      originH: 1107,
     },
     relations: [
       {
@@ -1002,6 +1094,10 @@ export const LAND_DOSSIERS = {
       origin: 'WWI ace Karl Kaufmann flew daring missions in classic Marvel war and adventure tales.',
       twist:
         'On Battleworld, The Far East is a misty pulp-adventure port whose main claim to fame is launching doomed flights straight into the prehistoric Valley of Flame.',
+      originImg: 'the-far-east-origin.webp',
+      originLabel: 'Phantom Eagle (1968)',
+      originW: 720,
+      originH: 1101,
     },
     relations: [
       {
@@ -1035,6 +1131,10 @@ export const LAND_DOSSIERS = {
         "Jack Kirby's prehistoric Earth where a red tyrannosaur and his young proto-human friend battled tribal monsters.",
       twist:
         'Battleworld drops a roaring volcanic dinosaur valley right next to The Far East—where a cocky 1920s pilot crashes and gets schooled by his passenger and the Amazons.',
+      originImg: 'valley-of-flame-origin.webp',
+      originLabel: 'Devil Dinosaur #1 (1978)',
+      originW: 720,
+      originH: 1100,
     },
     relations: [
       {
@@ -1067,6 +1167,10 @@ export const LAND_DOSSIERS = {
       origin: 'The Allies and Captain America defeated Hydra and Arnim Zola during World War II.',
       twist:
         'Here Hydra won the 1940s and built a gleaming fascist New York—forcing Ian Rogers (Nomad) to fight a bleak, lonely rebellion where nobody remembers Steve Rogers.',
+      originImg: 'hydra-empire-origin.webp',
+      originLabel: 'Captain America #1 (1941)',
+      originW: 453,
+      originH: 375,
     },
     relations: [
       {
@@ -1099,6 +1203,10 @@ export const LAND_DOSSIERS = {
       origin: "A cyberpunk future where Miguel O'Hara fought corporate tyranny as Spider-Man 2099.",
       twist:
         "On Battleworld, Miguel Stone runs Alchemax himself, the Avengers are corporate employees, and Captain America (Roberta Mendez) doesn't even realize she has a double life.",
+      originImg: '2099-origin.webp',
+      originLabel: 'Marvel 2099 (1992)',
+      originW: 720,
+      originH: 1138,
     },
     relations: [
       {
@@ -1131,6 +1239,10 @@ export const LAND_DOSSIERS = {
       origin: 'Carol Danvers soared freely across deep space as an Avenger and cosmic hero.',
       twist:
         'Doom trapped Carol in a 1940s-style coastal airbase under a starless sky—until her squadron builds a ship to punch straight into the forbidden Void.',
+      originImg: 'hala-field-origin.webp',
+      originLabel: 'Captain Marvel #1 (2012)',
+      originW: 659,
+      originH: 1000,
     },
     relations: [
       {
@@ -1174,6 +1286,10 @@ export const LAND_DOSSIERS = {
         "Scarlet Witch reshaped reality so Magneto ruled a mutant-majority world—until 'No More Mutants' undid it.",
       twist:
         "Battleworld preserves Magneto's gilded kingdom long enough for his royal family to grow bored and turn on each other, with Quicksilver and Namor staging a coup.",
+      originImg: 'monarchy-of-m-origin.webp',
+      originLabel: 'House of M #1 (2005)',
+      originW: 504,
+      originH: 756,
     },
     relations: [
       {
@@ -1216,6 +1332,10 @@ export const LAND_DOSSIERS = {
         'An older Kitty Pryde sent her mind back in time to stop an assassination and prevent a Sentinel-ruled dystopia.',
       twist:
         'On Battleworld, that dark future never ended—and Kitty, Colossus, and Wolverine wage one last fight to free their daughter Chrissie from the camp.',
+      originImg: 'sentinel-territories-origin.webp',
+      originLabel: 'Days of Future Past (1981)',
+      originW: 720,
+      originH: 1073,
     },
     relations: [
       {
@@ -1266,6 +1386,10 @@ export const LAND_DOSSIERS = {
       origin: "Villains united to wipe out Earth's heroes, leaving an aged Logan broken on a dusty California farm.",
       twist:
         "When an impossible Ultron head drops from the sky, Old Man Logan climbs the forbidden border wall—triggering a tour across Battleworld's deadliest lands.",
+      originImg: 'the-wastelands-origin.webp',
+      originLabel: 'Old Man Logan (2008)',
+      originW: 600,
+      originH: 911,
     },
     relations: [
       {
@@ -1315,6 +1439,10 @@ export const LAND_DOSSIERS = {
         "Grant Morrison's leather-jacketed X-Men faced Cassandra Nova and the rise of global mutant youth culture.",
       twist:
         "Here Xavier died stopping Cassandra Nova, Magneto became the beloved headmaster, and Cyclops, Emma, and Wolverine must face being yesterday's heroes.",
+      originImg: 'mutopia-origin.webp',
+      originLabel: 'New X-Men #114 (2001)',
+      originW: 462,
+      originH: 700,
     },
     relations: [
       {
@@ -1366,6 +1494,10 @@ export const LAND_DOSSIERS = {
       origin: 'The beloved Saturday-morning cartoon where the yellow-and-blue X-Men fought Sentinels and Magneto.',
       twist:
         "Battleworld lets the 90s X-Men enjoy their victory—until Cassandra Nova hijacks Baron Kelly's 'wellness clinic' to erase their personalities.",
+      originImg: 'westchester-origin.webp',
+      originLabel: 'X-Men #1 (1991)',
+      originW: 720,
+      originH: 1119,
     },
     relations: [
       {
@@ -1414,6 +1546,10 @@ export const LAND_DOSSIERS = {
       origin: 'M.O.D.O.K. was a mad-science supervillain perpetually thwarted by Captain America and the Avengers.',
       twist:
         "In Killville, M.O.D.O.K. actually killed every hero—turning the city into an assassin's paradise until Baron Mordo frames him to lure Thor Angela.",
+      originImg: 'killville-origin.webp',
+      originLabel: 'M.O.D.O.K. Debut (1967)',
+      originW: 720,
+      originH: 1089,
     },
     relations: [
       {
@@ -1446,6 +1582,10 @@ export const LAND_DOSSIERS = {
       origin: "Created specifically for Secret Wars, uniting Marvel's premier heroines into one powerhouse team.",
       twist:
         "Arcadia is Battleworld's brightest paradise—until Loki's quiet sabotage uses Doom's own border laws to banish Miss America and open the island to zombies.",
+      originImg: 'arcadia-origin.webp',
+      originLabel: 'She-Hulk & Avengers',
+      originW: 640,
+      originH: 983,
     },
     relations: [
       {
@@ -1478,6 +1618,10 @@ export const LAND_DOSSIERS = {
       origin: 'Nathaniel Essex built hidden underground cities of his own clones to outlive the X-Men.',
       twist:
         "On Battleworld, Sinister gets an entire sovereign volcanic island of himself—and uses Doom's own court duel rules to humiliate Higher Avalon.",
+      originImg: 'bar-sinister-origin.webp',
+      originLabel: 'Mister Sinister (1987)',
+      originW: 720,
+      originH: 1107,
     },
     relations: [
       {
@@ -1518,6 +1662,10 @@ export const LAND_DOSSIERS = {
         'Demons invaded New York during the classic X-Men crossover, but the heroes closed the portal and saved Manhattan.',
       twist:
         'Here the X-Men failed. Manhattan stayed Hell on Earth for years, Illyana embraced becoming the Darkchylde, and Madelyne Pryor seizes the burning throne.',
+      originImg: 'limbo-origin.webp',
+      originLabel: 'Inferno (1989)',
+      originW: 705,
+      originH: 1071,
     },
     relations: [
       {
@@ -1561,6 +1709,10 @@ export const LAND_DOSSIERS = {
         "A cosmic hunger virus turned Earth-2149's greatest heroes into flesh-eating undead who devoured their own universe.",
       twist:
         'Doom corralled the superpowered undead behind a hundred-mile golden wall—where Shield commander Elsa Bloodstone is teleported 200 miles deep into the nightmare.',
+      originImg: 'the-deadlands-origin.webp',
+      originLabel: 'Marvel Zombies #1 (2005)',
+      originW: 600,
+      originH: 800,
     },
     relations: [
       {
@@ -1598,6 +1750,10 @@ export const LAND_DOSSIERS = {
       origin: 'Ultron conquered Earth in a bleak timeline until Wolverine and Sue Storm used time travel to undo it.',
       twist:
         "South of the Shield, Ultron's sterile victory lives on—fighting Marvel Zombies without end until 1872's gentle Hank Pym arrives to outsmart his own future creation.",
+      originImg: 'perfection-origin.webp',
+      originLabel: 'Age of Ultron #1 (2013)',
+      originW: 572,
+      originH: 868,
     },
     relations: [
       {
@@ -1636,6 +1792,10 @@ export const LAND_DOSSIERS = {
         "Richard Rider's Nova Corps battled Annihilus's cosmic insect horde while Thanos sought the Infinity Gems across space.",
       twist:
         'On Battleworld, one ordinary family—the Bakians—inherits Nova helmets in the ruins of Xandar and must outwit Thanos for an Infinity Stone.',
+      originImg: 'new-xandar-origin.webp',
+      originLabel: 'Annihilation #1 (2006)',
+      originW: 640,
+      originH: 949,
     },
     relations: [
       {
@@ -1668,6 +1828,10 @@ export const LAND_DOSSIERS = {
       origin: 'Abigail Brand commanded orbital defense for Earth while Ben Grimm fought beside the Fantastic Four.',
       twist:
         'Doom built a planetary fortress-wall out of Ben Grimm himself—staffed by exiled misfits like Kang, Leonardo da Vinci, and Miss America holding back three apocalypses at once.',
+      originImg: 'the-shield-origin.webp',
+      originLabel: 'S.W.O.R.D. & Brand (2004)',
+      originW: 500,
+      originH: 757,
     },
     relations: [
       {

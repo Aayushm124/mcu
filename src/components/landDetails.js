@@ -114,6 +114,17 @@ export function initLandDetails(globe, { go }) {
           ['Atmosphere', v.atmosphere],
         ],
       },
+      {
+        img: `./images/origins/${d.compare.originImg}`,
+        alt: `${d.compare.originTitle} — ${d.compare.originLabel}`,
+        title: d.compare.originTitle,
+        badge: `Original Comics · ${d.compare.originLabel}`,
+        faction: 'hero',
+        lines: [
+          ['Original World', d.compare.origin],
+          ['Battleworld Twist', d.compare.twist],
+        ],
+      },
       ...v.gallery.map((g) => ({
         img: `./images/lands/${g.img}`,
         alt: `${g.title} — ${g.source}`,
@@ -273,14 +284,35 @@ export function initLandDetails(globe, { go }) {
       <section class="det-compare-sec">
         <div class="det-sec-head">
           <h3>Origin world vs. Battleworld</h3>
+          <p class="det-sub">Drag the divider left or right to compare the original comic era with Doom’s Battleworld.</p>
+        </div>
+        <div class="det-wipe" style="--split:50%">
+          <img class="det-wipe-img bw" src="${heroSrc}" alt="${esc(`${NAMES[n]} — Battleworld comic art`)}"
+               width="${v.hero.w}" height="${v.hero.h}" loading="lazy" style="object-position:${v.hero.pos}" />
+          <img class="det-wipe-img orig" src="./images/origins/${d.compare.originImg}"
+               alt="${esc(`${d.compare.originTitle} — original comic art`)}"
+               width="${d.compare.originW}" height="${d.compare.originH}" loading="lazy" />
+          <span class="det-wipe-pill orig" aria-hidden="true">Original · ${esc(d.compare.originLabel)}</span>
+          <span class="det-wipe-pill bw" aria-hidden="true">Battleworld · ${esc(v.hero.source)}</span>
+          <div class="det-wipe-line" aria-hidden="true">
+            <span class="det-wipe-handle">◄ ►</span>
+          </div>
+          <input class="det-wipe-range" type="range" min="0" max="100" value="50"
+                 aria-label="Slide to compare ${esc(d.compare.originTitle)} with Battleworld's ${esc(NAMES[n])}" />
         </div>
         <div class="det-compare">
           <div class="det-cmp-col origin">
-            <span class="det-cmp-tag">Original comics · ${esc(d.compare.originTitle)}</span>
+            <div class="det-cmp-top">
+              <span class="det-cmp-tag">Original comics · ${esc(d.compare.originTitle)}</span>
+              <button type="button" class="det-cmp-zoom" data-zoom="origin">View cover ↗</button>
+            </div>
             <p>${esc(d.compare.origin)}</p>
           </div>
           <div class="det-cmp-col twist">
-            <span class="det-cmp-tag">How Doom twisted it</span>
+            <div class="det-cmp-top">
+              <span class="det-cmp-tag">How Doom twisted it</span>
+              <button type="button" class="det-cmp-zoom" data-zoom="hero">View art ↗</button>
+            </div>
             <p>${esc(d.compare.twist)}</p>
           </div>
         </div>
@@ -477,9 +509,15 @@ export function initLandDetails(globe, { go }) {
       const v = LAND_VISUALS[open];
       const kind = zoom.dataset.zoom;
       if (kind === 'hero') return openLightbox(0);
-      if (kind === 'gallery') return openLightbox(1 + +zoom.dataset.idx);
-      if (kind === 'char') return openLightbox(1 + v.gallery.length + +zoom.dataset.idx);
+      if (kind === 'origin') return openLightbox(1);
+      if (kind === 'gallery') return openLightbox(2 + +zoom.dataset.idx);
+      if (kind === 'char') return openLightbox(2 + v.gallery.length + +zoom.dataset.idx);
     }
+  });
+
+  page.addEventListener('input', (e) => {
+    const range = e.target.closest('.det-wipe-range');
+    if (range) range.closest('.det-wipe')?.style.setProperty('--split', `${range.value}%`);
   });
 
   addEventListener('keydown', (e) => {
