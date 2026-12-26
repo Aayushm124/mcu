@@ -2,7 +2,7 @@
 Lays the stone of the rising castle under the voice in public/audio/battleworld-assembles.mp3.
 Run it once, straight after make_assembly.py (a second run would add the stones twice):
 
-  python make_hail.py && python make_assembly.py && python make_castle.py
+  python make_hail.py && python make_assembly.py && python make_castle.py && python make_wall.py
 
 LINES and the moments of the towers are the same as in src/components/assembly.js: change both together.
 """

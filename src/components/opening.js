@@ -1,4 +1,5 @@
 import { calm } from '../lib/utils.js';
+import { createShards } from './shards.js';
 
 /*
   The Secret Wars opening, played over the whole window the first time the place is opened:
@@ -287,7 +288,7 @@ function drawWords(k) {
 // ---------- the stage ----------
 
 function createStage(canvas) {
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: true, powerPreference: 'high-performance' });
   if (!gl) throw new Error('WebGL is not available');
   const phone = Math.min(innerWidth, innerHeight) < 600;
   const upright = innerHeight > innerWidth;
@@ -299,7 +300,7 @@ function createStage(canvas) {
   let ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt((phone ? 1.1e6 : 2.6e6) / (innerWidth * innerHeight)));
   const k = Math.min(phone ? 0.85 : 1.25, Math.max(0.7, cover() * ratio)); // sheet pixels per unit
 
-  function program(vertex, fragment) {
+  function link(vertex, fragment, names) {
     const p = gl.createProgram();
     for (const [type, code] of [
       [gl.VERTEX_SHADER, vertex],
@@ -311,8 +312,12 @@ function createStage(canvas) {
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
       gl.attachShader(p, s);
     }
-    gl.bindAttribLocation(p, 0, 'a');
+    names.forEach((name, i) => gl.bindAttribLocation(p, i, name));
     gl.linkProgram(p);
+    return p;
+  }
+  function program(vertex, fragment) {
+    const p = link(vertex, fragment, ['a']);
     const where = {};
     const at = (name) => (where[name] ??= gl.getUniformLocation(p, name));
     return (box, values) => {
@@ -331,7 +336,8 @@ function createStage(canvas) {
     };
   }
 
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  const square = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, square);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -405,8 +411,11 @@ function createStage(canvas) {
   resize();
   addEventListener('resize', resize);
 
-  /** t: seconds into the film. loud: 0..1. ember: where the spark is, in CSS pixels, or null for the middle. */
-  function draw(t, loud, ember) {
+  /**
+   * t: seconds into the film. loud: 0..1. ember: where the spark is, in CSS pixels, or null for the middle.
+   * rocks: draws the lands that are waiting for the rest (shards.js), if there are any
+   */
+  function draw(t, loud, ember, rocks) {
     const silent = smooth(T.silence - 0.06, T.silence + 0.12, t);
     const wake = smooth(T.has - 0.02, T.has + 0.18, t);
     const life = 1 - silent * 0.86;
@@ -451,6 +460,15 @@ function createStage(canvas) {
     const middle = [canvas.width / 2, canvas.height * 0.489];
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
+    if (rocks) {
+      gl.clearColor(0.004, 0.008, 0.012, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      rocks.frame(t, after > 0.9 ? Math.exp(-pulse * 3.2) * smooth(0, 0.12, pulse) : 0, canvas.width, canvas.height);
+      gl.bindBuffer(gl.ARRAY_BUFFER, square);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.enable(gl.BLEND); // the light of the spark is added on top
+      gl.blendFunc(gl.ONE, gl.ONE);
+    }
     lens(FULL, {
       picture: picture.t,
       words,
@@ -469,12 +487,16 @@ function createStage(canvas) {
         after < 0
           ? 0
           : smooth(0, 0.15, after) *
-            (0.35 + (after > 0.9 && !calm ? 0.9 * Math.exp(-pulse * 3.2) * smooth(0, 0.12, pulse) : 0)),
+            (0.35 +
+              (after > 0.9 && !calm ? 0.9 * Math.exp(-pulse * 3.2) * smooth(0, 0.12, pulse) : 0) +
+              (rocks?.flare(t) ?? 0)),
     });
+    gl.disable(gl.BLEND);
   }
 
   return {
     draw,
+    rocks: (response) => createShards(gl, link, response),
     /** Slower machines get fewer pixels. The film is dark and soft, so it hardly shows. */
     lighten() {
       ratio *= 0.65;
@@ -647,12 +669,13 @@ export function playOpening({ context, prepare, progress, landing }) {
     await wait(quick ? 350 : 1000);
     close();
   }
-  async function secondAct() {
+  /** waited: the lands already float around the spark, and the film goes on from there. */
+  async function secondAct(waited) {
     acting = true;
     cancelAnimationFrame(frame);
     voice.startSecond();
     const flash = box.querySelector('.opening-flash');
-    const done = act.play({ flash: (k) => (flash.style.opacity = k) });
+    const done = act.play({ waited, flash: (k) => (flash.style.opacity = k) });
     box.classList.add('through'); // this window's own picture fades, and the globe's stage shows underneath
     setTimeout(() => {
       stage?.dispose();
@@ -685,12 +708,14 @@ export function playOpening({ context, prepare, progress, landing }) {
         .then((data) => context.decodeAudioData(data))
         .catch((err) => void console.warn('Part of the opening plays without sound:', err));
     const sound = load('multiverse-collapsed');
-    const rocks = load('battleworld-assembles');
+    const tumble = load('battleworld-assembles');
+    const shapes = fetch('./models/shards.bin', { priority: 'high' });
+    shapes.catch(() => {});
     await Promise.race([document.fonts?.load('66px Anton') ?? null, wait(2000)]).catch(() => {});
     if (over) return;
     stage = createStage(box.querySelector('canvas'));
     voice = createVoice(context, context && (await Promise.race([sound, wait(6000)])));
-    rocks.then(voice.second);
+    tumble.then(voice.second);
     if (over) return voice.fadeOut(0);
     stage.draw(0, 0); // compiles everything before the clock starts
     await new Promise(requestAnimationFrame);
@@ -703,6 +728,9 @@ export function playOpening({ context, prepare, progress, landing }) {
     let measured = false;
     let glide = 0; // when the spark sets off for the globe
     let ready = false;
+    let rocks = null; // the lands that are already here, on slow connections
+    let asked = calm;
+    let found = 0; // when the first of them can show
     const play = (now) => {
       if (over && !box.classList.contains('leaving')) return;
       frame = requestAnimationFrame(play);
@@ -718,21 +746,33 @@ export function playOpening({ context, prepare, progress, landing }) {
           () => (ready = true),
           () => (ready = true),
         );
-      if (ready && t > T.ready && !glide) glide = t;
+      // a real wait, and not one that is nearly over: the lands come out of the dark as they are downloaded
+      if (!asked && t > T.ready - 0.4 && !ready) {
+        asked = true;
+        shapes
+          .then((r) => stage && progress() < 0.8 && stage.rocks(r))
+          .then((r) => (rocks = r || null))
+          .catch((err) => console.warn('The wait has no rocks:', err));
+      }
+      if (ready && t > T.ready && !glide && (!rocks || !act || rocks.settle(t))) glide = t;
+      if (!ready) rocks?.show(progress());
       let ember = null;
-      if (glide) {
+      if (rocks) found ||= t;
+      if (glide || rocks) {
         const from = [innerWidth / 2, innerHeight * 0.489];
-        const to = act ? [innerWidth / 2, innerHeight / 2] : landing();
-        const e = calm ? 1 : smooth(0, act ? 0.25 : 0.8, t - glide);
+        const to = act || rocks ? [innerWidth / 2, innerHeight / 2] : landing();
+        const e = calm ? 1 : smooth(0, act || rocks ? 0.25 : 0.8, t - (found || glide));
         ember = from.map((v, i) => v + (to[i] - v) * e);
       }
-      stage.draw(t, voice.loud(t), ember);
+      stage.draw(t, voice.loud(t), ember, rocks);
       // slow connections: say what the spark is waiting for
       waiting.classList.toggle('shown', !glide && t > T.ready + 0.8);
-      const text = `Gathering the lands… ${Math.round(progress() * 100)}%`;
+      const text = rocks
+        ? `Finding the lands… ${rocks.count()}`
+        : `Finding the lands… ${Math.round(progress() * 100)}%`;
       if (!glide && t > T.ready && waiting.textContent !== text) waiting.textContent = text;
       if (!glide || over) return;
-      if (act && t - glide > 0.25) secondAct();
+      if (act && (rocks || t - glide > 0.25)) secondAct(!!rocks);
       else if (!act && t - glide > (calm ? 0.1 : 0.7)) leave(false);
     };
     frame = requestAnimationFrame(play);

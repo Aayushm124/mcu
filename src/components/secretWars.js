@@ -10,46 +10,63 @@ import { initSecretWarsTab } from './swTab.js';
 
 const HASH = '#secret-wars';
 const SEEN = 'sw-opening-seen';
-// phones get coarser ground and fewer trees
 const phone = Math.min(innerWidth, innerHeight) <= 600;
-const MODEL = `./models/battleworld${phone ? '-phone' : ''}.bin`;
-/* global __GLOBE_BYTES__ */
-const MODEL_BYTES = __GLOBE_BYTES__[phone ? 1 : 0]; // from vite.config.js
+// everyone starts with the light globe: coarser ground, half the trees. The full one follows on computers, see sharpen()
+/* global __GLOBE_BYTES__ */ // from vite.config.js
+const LIGHT = { url: './models/battleworld-light.bin', bytes: __GLOBE_BYTES__[0] };
+const FULL = { url: './models/battleworld-full.bin', bytes: __GLOBE_BYTES__[1] };
 let download = null;
 let got = 0; // how much of the globe is here, 0 to 1
 let globe = null;
 let lands = null;
 let loading = null;
+let sharp = false; // the full globe is here or on its way
 let opening = null;
 let tab = null;
 let onChange = () => {};
 
 export const secretWarsOpen = () => document.body.classList.contains('warring');
 
-/** Download the globe, once: early if we can, because it is several megabytes. Resolves to its bytes. */
+async function bytesOf({ url, bytes }, onProgress) {
+  const res = await fetch(url, { priority: 'low' }); /* the sound of the opening goes first */
+  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  const reader = res.body.getReader();
+  const parts = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    size += value.length;
+    onProgress?.(Math.min(1, size / bytes));
+  }
+  return new Uint8Array(await new Blob(parts).arrayBuffer());
+}
+
+/** Download the light globe, once: early if we can. Resolves to its bytes. */
 function fetchGlobe() {
   import('./globe.js').catch(() => {});
-  download ??= (async () => {
-    const res = await fetch(MODEL, { priority: 'low' }); /* the sound of the opening goes first */
-    if (!res.ok) throw new Error(`${MODEL}: ${res.status}`);
-    const reader = res.body.getReader();
-    const parts = [];
-    let size = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      parts.push(value);
-      size += value.length;
-      got = Math.min(1, size / MODEL_BYTES);
-      if (secretWarsOpen()) $('sw-status').textContent = progress();
-    }
-    return new Uint8Array(await new Blob(parts).arrayBuffer());
-  })().catch((err) => {
+  download ??= bytesOf(LIGHT, (share) => {
+    got = share;
+    if (secretWarsOpen()) $('sw-status').textContent = progress();
+  }).catch((err) => {
     download = null; // the next try starts again
     got = 0;
     throw err;
   });
   return download;
+}
+
+/** Once the light globe is on screen: fetch the full one quietly, and change over when nothing is moving. */
+function sharpen() {
+  if (sharp || phone || navigator.connection?.saveData || !globe?.fit()) return;
+  sharp = true;
+  bytesOf(FULL)
+    .then((file) => globe.sharpen(file))
+    .catch((err) => {
+      console.warn('The globe stays as it is:', err);
+      sharp = false;
+    });
 }
 const progress = () => `Loading the globe… ${Math.round(got * 100)}%`;
 
@@ -68,6 +85,7 @@ function load(startNow = true) {
       $('sw').classList.add('ready');
       lands = initLands(g);
       if (startNow && secretWarsOpen()) globe.start();
+      if (startNow) setTimeout(sharpen, 2500); // long enough to know how quick this machine is
     })
     .catch((err) => {
       console.error('Globe failed to load:', err);
@@ -174,6 +192,7 @@ async function showOpening(context) {
   if (opening !== run) return;
   opening = null;
   stage.classList.remove('waiting');
+  setTimeout(sharpen, 1200);
 }
 
 function stopOpening() {

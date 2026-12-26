@@ -1,11 +1,11 @@
 """
 Builds the Battleworld globe: ground, cliffs, plants and buildings of all 41 lands.
 
-  pip install numpy scipy
-  python3 tools/world/build.py 170 public/models/battleworld.bin          # computers
-  python3 tools/world/build.py 95 public/models/battleworld-phone.bin .5  # phones: coarser ground, half the plants
+  pip install numpy scipy zopfli
+  python3 tools/world/build.py 95 public/models/battleworld-light.bin .5  # what everyone starts with: coarser ground, half the plants
+  python3 tools/world/build.py 170 public/models/battleworld-full.bin     # follows on computers
 
-How a land looks is in lands.py, the golden wall in shield.py. The site reads the result with src/components/globeWorld.js.
+How a land looks is in lands.py, the golden wall in shield.py. The site reads the result with src/components/globeFile.js; the file is written by pack.py.
 """
 import sys,time; from base import *
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
@@ -137,12 +137,10 @@ for k in range(1,41):
 exec(open(HERE+'shield.py').read()); parts.append(L41)
 I.sort(key=lambda i:(i[1],i[0])); inst=np.array([np.concatenate([p,quat(u,y),s,np.clip(c,0,1),[g]]) for _,t,p,u,y,s,c,g in I]); T_=np.array([i[1] for i in I]);K_=np.array([i[0] for i in I]); cnt=[[int(((T_==t)&(K_==k)).sum()) for k in range(54)] for t in range(17)]
 V,NN,CC,AU,F=[np.vstack(x) for x in(V,NN,CC,AU,F)]
-import gzip
-fl=F.astype(np.int64).reshape(-1); dl=np.diff(fl,prepend=0); zz=((dl<<1)^(dl>>63)).astype('<u4')
-vp=np.round(V/1.4*32767).astype('<i2'); dv=np.diff(vp.astype(np.int32),axis=0,prepend=0).astype('<i2')
 srgb=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.clip(c,1e-9,1)**(1/2.4)-.055)
-sec=[dv.T.reshape(-1).view(np.uint8).reshape(-1,2).T,np.round(NN*127).astype('i1').T,np.round(srgb(CC)*255).astype('u1').T,np.round(AU*255).astype('u1').T,zz.view(np.uint8).reshape(-1,4).T,np.concatenate([np.round(inst[:,:3]/1.6*32767),np.round(inst[:,3:7]*32767),np.round(inst[:,7:10]/.4*65535)-32768,np.round(srgb(inst[:,10:13])*32767),np.round(inst[:,13:]/4*32767)],1).astype('<i2').T.reshape(-1).view(np.uint8).reshape(-1,2).T]
-assert np.abs(V).max()<1.4 and np.abs(inst[:,:3]).max()<1.6 and inst[:,7:10].max()<=.4
-hd=json.dumps(dict(rise=RISE,verts=len(V),tris=len(F),inst=len(inst),types=cnt,parts=parts)).encode(); hd+=b' '*(-len(hd)%4)
-raw=struct.pack('<I',len(hd))+hd+b''.join(np.ascontiguousarray(x).tobytes() for x in sec); open(OUT,'wb').write(gzip.compress(raw,9,mtime=0))
-print(len(V),len(F),len(inst),round(time.time()-tm,1),'s',round(len(raw)/1e6,1),'->',round(os.path.getsize(OUT)/1e6,2),'MB')
+assert np.abs(inst[:,:3]).max()<1.6 and inst[:,7:10].max()<=.4
+sys.path.insert(0,HERE); import pack
+inst[:,10:13]=srgb(inst[:,10:13]); light=THIN<1; full=dict(dir=13,up=14,tint=6) if light else dict(dir=13,up=14,tint=7)
+pack.pack(OUT,dict(rise=RISE,types=cnt,parts=parts),V,srgb(CC),AU,F,inst,**full)
+if light: pack.shards(os.path.join(os.path.dirname(OUT),'shards.bin'),parts,V,srgb(CC),F,np.array([np.concatenate([[19 if k>41 else k,t],p,[y],s,srgb(np.clip(c,0,1))]) for k,t,p,u,y,s,c,g in I]))
+print(round(time.time()-tm,1),'s')

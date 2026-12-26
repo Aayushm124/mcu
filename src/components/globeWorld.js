@@ -1,106 +1,37 @@
 import * as THREE from 'three';
+import { GRID, ROW, cellOf } from './globeFile.js';
 import { closeShapes, farShapes } from './globeShapes.js';
 
 /*
-  The lands of Battleworld, read from public/models/battleworld.bin (made by tools/world/build.py).
+  The lands of Battleworld, read from public/models/battleworld-*.bin (made by tools/world/build.py).
   The ground of each land is a mesh of its own. Everything standing on the lands is drawn by shape, all trees at once.
   Every land can be moved, turned and lit without touching its data: see `pose` and `glow`.
 */
 
 const CASTLE = 42; // numbers from here on are pieces of the castle of Doomstadt, which can rise out of the ground
 const LANDS = 54; // numbers 1 to 41 are the lands
-const ROW = 16; // numbers kept for each plant or building
+const WALL = 41; // the Shield is no piece of a dead world: it was built here, and rises out of the ground
+const DEEP = 0.3; // so far down none of it can be seen
 
 // ---------- reading the file ----------
 
-const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-
-async function unpack(bytes) {
-  if (bytes[0] !== 31 || bytes[1] !== 139) return bytes; // the server already did it
-  if (window.DecompressionStream) {
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
-  }
-  const { gunzipSync } = await import('three/examples/jsm/libs/fflate.module.js');
-  return gunzipSync(bytes);
-}
-
 const breathe = () => new Promise((r) => setTimeout(r));
 
-/** The file keeps each kind of number in a row of its own, because that packs far smaller. This puts them back. */
-async function read(file) {
-  const raw = await unpack(file);
-  const headLength = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true);
-  const head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + headLength)));
-  let at = 4 + headLength;
-  const bytes = (n) => raw.subarray(at, (at += n));
-  const shorts = (n) => {
-    const [low, high, out] = [bytes(n), bytes(n), new Int16Array(n)];
-    for (let i = 0; i < n; i++) out[i] = low[i] | (high[i] << 8);
-    return out;
-  };
-  const V = head.verts;
-  await breathe();
-
-  const steps = shorts(V * 3);
-  const position = new Float32Array(V * 3);
-  for (let k = 0; k < 3; k++) {
-    let sum = 0;
-    for (let i = 0; i < V; i++) {
-      sum = ((sum + steps[k * V + i]) << 16) >> 16;
-      position[i * 3 + k] = (sum / 32767) * 1.4;
-    }
-  }
-  const spread = (n, Type, map = (x) => x) => {
-    const src = bytes(V * n);
-    const out = new Type(V * 4);
-    for (let k = 0; k < n; k++) for (let i = 0; i < V; i++) out[i * 4 + k] = map(src[k * V + i]);
-    return out;
-  };
-  const linear = Uint16Array.from({ length: 256 }, (_, i) => Math.round(toLinear(i / 255) * 65535));
-  const normal = spread(3, Int8Array);
-  const color = spread(3, Uint16Array, (c) => linear[c]);
-  for (let i = 3; i < color.length; i += 4) color[i] = 65535;
-  const kind = spread(3, Uint8Array); // water, lava, edge of the land
-  await breathe();
-
-  const T = head.tris * 3;
-  const b = [0, 1, 2, 3].map(() => bytes(T));
-  const index = new Uint32Array(T);
-  let sum = 0;
-  for (let i = 0; i < T; i++) {
-    const z = (b[0][i] | (b[1][i] << 8) | (b[2][i] << 16) | (b[3][i] << 24)) >>> 0;
-    sum += (z >>> 1) ^ -(z & 1);
-    index[i] = sum;
-  }
-  // for each thing: place, land | turn | size, glow | colour
-  const N = head.inst;
-  const s = shorts(N * 14);
-  const things = new Float32Array(N * ROW);
-  const paint = (x) => toLinear(Math.max(0, x / 32767));
-  for (let i = 0; i < N; i++) {
-    const v = (k) => s[k * N + i];
-    const size = (k) => ((v(k) + 32768) / 65535) * 0.4;
-    // prettier-ignore
-    things.set([
-      (v(0) / 32767) * 1.6, (v(1) / 32767) * 1.6, (v(2) / 32767) * 1.6, 0,
-      v(3) / 32767, v(4) / 32767, v(5) / 32767, v(6) / 32767,
-      size(7), size(8), size(9), (v(13) / 32767) * 4,
-      paint(v(10)), paint(v(11)), paint(v(12)), 1,
-    ], i * ROW);
-  }
-  const attributes = {
-    position: new THREE.BufferAttribute(position, 3),
-    normal: new THREE.BufferAttribute(normal, 4, true),
-    color: new THREE.BufferAttribute(color, 4, true),
-    kind: new THREE.BufferAttribute(kind, 4, true),
-  };
-  return {
-    head,
-    attributes,
-    index: new THREE.BufferAttribute(index, 1),
-    things,
-  };
+/** Unpack the file away from the page, or on it where workers are not allowed. */
+function read(file) {
+  return new Promise((done, fail) => {
+    const worker = new Worker(new URL('./globeWorker.js', import.meta.url), { type: 'module' });
+    worker.onerror = (e) => (worker.terminate(), fail(new Error(e.message || 'The worker did not start')));
+    worker.onmessage = ({ data }) => {
+      worker.terminate();
+      if (data.error) fail(new Error(data.error));
+      else done(data.globe);
+    };
+    worker.postMessage(file);
+  }).catch((err) => {
+    console.warn('Unpacking the globe on the page instead:', err);
+    return import('./globeFile.js').then((m) => m.readGlobe(file));
+  });
 }
 
 /** Rough, repeating noise in a small block, instead of working it out for every pixel of every frame. */
@@ -156,9 +87,15 @@ const GROUND_PLACE = `int land = int(landId + 0.5);
   transformed = turned(landTurn[land], transformed) + landMove[land].xyz;`;
 const GROUND_NORMAL = 'objectNormal = turned(landTurn[int(landId + 0.5)], objectNormal);';
 // things: place, turn and size are read here, without a matrix for each
-const THING_HEAD = `${TURN} attribute vec4 iPlace, iTurn, iSize, iColor;`;
+const THING_HEAD = `${TURN} attribute vec4 iPlace, iTurn, iSize, iColor; uniform vec4 wall; // where it starts to rise, as long as it takes to be 1 at the far ends. w: how far that has come
+  vec3 home() {
+    if (abs(iPlace.w - ${WALL}.0) > 0.5) return iPlace.xyz;
+    vec3 up = normalize(iPlace.xyz);
+    float x = clamp((wall.w * 1.704 - sqrt(max(0.0, length(wall.xyz) - dot(up, wall.xyz)))) / 0.704, 0.0, 1.0), left = 1.0 - x; // as in WALL in assembly.js
+    return iPlace.xyz - up * ${DEEP} * left * (1.0 + 0.16 * sin(x * 55.0) * left); // it catches and slips on the way, then stops dead
+  }`;
 const THING_PLACE = `int land = int(iPlace.w + 0.5);
-  transformed = turned(landTurn[land], turned(iTurn, transformed * iSize.xyz) + iPlace.xyz) + landMove[land].xyz;`;
+  transformed = turned(landTurn[land], turned(iTurn, transformed * iSize.xyz * step(0.0, wall.w + float(land != ${WALL}))) + home()) + landMove[land].xyz;`;
 const THING_NORMAL =
   'objectNormal = turned(landTurn[int(iPlace.w + 0.5)], turned(iTurn, normalize(objectNormal / iSize.xyz)));';
 
@@ -309,8 +246,14 @@ function materials(shared) {
  * Returns { group, lands, ground, pose, glow, look, at }.
  */
 export async function loadWorld(file, uniforms, { shadows }) {
-  const { head, attributes, index, things } = await read(file);
-  await breathe();
+  const { head, things, high: cellHigh, whose: cellLand, ...ground } = await read(file);
+  const attributes = {
+    position: new THREE.BufferAttribute(ground.position, 3),
+    normal: new THREE.BufferAttribute(ground.normal, 4, true),
+    color: new THREE.BufferAttribute(ground.color, 4, true),
+    kind: new THREE.BufferAttribute(ground.kind, 4, true),
+  };
+  const index = new THREE.BufferAttribute(ground.index, 1);
   const landTurn = {
     value: Array.from({ length: LANDS }, () => new THREE.Vector4(0, 0, 0, 1)),
   };
@@ -321,7 +264,8 @@ export async function loadWorld(file, uniforms, { shadows }) {
     ...uniforms,
     landTurn,
     landMove,
-    grain: { value: grainTexture() },
+    wall: { value: new THREE.Vector4(1, 0, 0, 1) },
+    grain: uniforms.grain ?? { value: grainTexture() },
   };
   const make = materials(shared);
   const group = new THREE.Group();
@@ -368,7 +312,7 @@ export async function loadWorld(file, uniforms, { shadows }) {
     let at = 0;
     const blocks = counts.map((n, land) => {
       for (let i = at; i < at + n; i++) src[i * ROW + 3] = land;
-      if (land === 41 && k === 0)
+      if (land === WALL && k === 0)
         for (let i = at; i < at + n; i++) wall.push(new THREE.Vector3().fromArray(src, i * ROW).normalize());
       return [at, (at += n)];
     });
@@ -393,29 +337,12 @@ export async function loadWorld(file, uniforms, { shadows }) {
     kinds.push({ mesh, both, src, blocks, buffer });
   });
 
-  // ---- which land is where, for the mouse: the highest ground in every small cell of the ball
-  const [GW, GH] = [360, 180];
-  const cellLand = new Uint8Array(GW * GH);
-  const cellHigh = new Float32Array(GW * GH);
-  const cell = (x, y, z, r) => {
-    const a = Math.floor(((Math.atan2(x, z) / Math.PI + 1) / 2) * GW) % GW;
-    return Math.min(GH - 1, Math.floor((Math.acos(Math.max(-1, Math.min(1, y / r))) / Math.PI) * GH)) * GW + a;
-  };
-  const P = attributes.position.array;
-  for (const [i, l] of lands.entries()) {
-    const [start] = head.parts[i].v;
-    const end = head.parts[i].rim[0]; // only the top
-    for (let v = start; v < end; v++) {
-      const [x, y, z] = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]];
-      const r = Math.hypot(x, y, z);
-      const c = cell(x, y, z, r);
-      if (r > cellHigh[c]) ((cellHigh[c] = r), (cellLand[c] = l.n));
-    }
-  }
+  // the golden wall is made of things only, so the mouse finds it here
+  const GW = GRID[0];
   for (const w of wall) {
-    const c = cell(w.x, w.y, w.z, 1);
+    const c = cellOf(w.x, w.y, w.z, 1);
     for (const d of [0, -1, 1, GW, -GW])
-      if (cellHigh[c + d] !== undefined) ((cellHigh[c + d] = 1.07), (cellLand[c + d] = 41));
+      if (cellHigh[c + d] !== undefined) ((cellHigh[c + d] = 1.07), (cellLand[c + d] = WALL));
   }
 
   const frustum = new THREE.Frustum();
@@ -441,12 +368,29 @@ export async function loadWorld(file, uniforms, { shadows }) {
     group,
     lands,
     byNumber,
+    grain: shared.grain,
+    dispose() {
+      for (const l of lands)
+        if (l.mesh) (l.mesh.geometry.dispose(), l.mesh.material.dispose(), l.mesh.customDepthMaterial.dispose());
+      for (const k of kinds) k.both.forEach((g) => g.dispose());
+      make.things.dispose();
+      make.thingShadow.dispose();
+    },
     ground: { attributes, index },
     pieces: head.rise.length,
     /** How far a piece of the castle is out of the ground: 0 to 1. */
     raise(i, k) {
       risen[i] = k;
       if (i === risen.length - 1) castle();
+    },
+    WALL,
+    /** Where the Shield stands: directions from the middle of the globe. */
+    wall,
+    /** How far the Shield is out of the ground: 0 to 1, starting around this direction. Below 0: not there. */
+    shield(k, along) {
+      const w = shared.wall.value;
+      if (along) w.set(along.x, along.y, along.z, k);
+      else w.w = k;
     },
     /** Move a land away from home: turned by q around its middle, and the middle at place. */
     pose(l, q, place) {
@@ -463,6 +407,7 @@ export async function loadWorld(file, uniforms, { shadows }) {
         w.set(0, 0, 0, w.w);
       }
       risen.fill(1);
+      shared.wall.value.w = 1;
       castle();
     },
     glow: (n, k) => (landMove.value[n].w = k),
@@ -506,7 +451,7 @@ export async function loadWorld(file, uniforms, { shadows }) {
       return true;
     },
     /** How high the ground is below this point. */
-    high: ({ x, y, z }) => cellHigh[cell(x, y, z, Math.hypot(x, y, z))],
+    high: ({ x, y, z }) => cellHigh[cellOf(x, y, z, Math.hypot(x, y, z))],
     /** The land a ray meets first, or 0. */
     at({ origin, direction }) {
       const b = origin.dot(direction);
@@ -516,7 +461,7 @@ export async function loadWorld(file, uniforms, { shadows }) {
       for (let s = Math.max(0, -b - Math.sqrt(reach(1.2))); s <= end + 0.004; s += 0.004) {
         v.copy(origin).addScaledVector(direction, s);
         const r = v.length();
-        const c = cell(v.x, v.y, v.z, r);
+        const c = cellOf(v.x, v.y, v.z, r);
         if (r <= cellHigh[c]) return cellLand[c];
       }
       return 0;

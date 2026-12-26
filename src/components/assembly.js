@@ -1,30 +1,33 @@
 import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { FAR, HIT, LAST, flightOf, lookFrom, poseOf, standBack } from './flight.js';
 
 /*
-  How Battleworld was made: the second half of the Secret Wars opening (about 16 seconds).
+  How Battleworld was made: the second half of the Secret Wars opening (about 20 seconds).
     - a green spark beats in the dark, and its light finds the lands of dead worlds floating around it
     - threads of energy catch them, and they fall in and lock together, faster and faster
     - Doomstadt comes last, into the only hole left
     - the gold borders weld shut from there outward, and light bursts from the cracks until everything is white
     - the light clears, and a voice hails the one who made it. Doomstadt and the gold borders answer every line
+    - as the camera leaves, the Shield rises out of the ground around the south
   It borrows the real globe (globe.js): the lands themselves fly, with everything standing on them, and afterwards
   everything is put back as it was.
-  The sound is public/audio/battleworld-assembles.mp3. Every hit in it belongs to one landing below.
+  The sound is public/audio/battleworld-assembles.mp3. Every hit in it belongs to one landing in flight.js.
 */
 
-// When each land hits, in seconds. If these change, the sound has to be made again (tools/audio/make_assembly.py).
-// prettier-ignore
-const LANDS_AT = { S34: 2.3, S35: 2.58, S33: 2.839, S31: 3.072, S13: 3.408, S37: 3.645, S29: 3.822, S39: 3.995, S40: 4.185, S24: 4.33, S30: 4.487, S36: 4.662, S26: 4.739, S06: 4.86, S38: 5.033, S08: 5.138, S28: 5.206, S27: 5.32, S32: 5.404, S23: 5.496, S03: 5.527, S25: 5.638, S11: 5.686, S15: 5.746, S01: 5.814, S41: 5.865, S04: 5.91, S22: 5.953, S07: 6.017, S14: 6.055, S09: 6.075, S20: 6.12, S21: 6.163, S05: 6.198, S12: 6.23, S10: 6.245, S17: 6.284, S18: 6.306, S02: 6.32, S16: 6.35, S19: 7.35 };
-const LAST = 'S19'; // Doomstadt
-const HIT = 7.35; // it lands
 const PEAK = 8.75; // everything is white
 const AWAY = 15.05; // the camera leaves the castle
-const REST = 16.95; // and has come to rest
+const ARRIVE = 16.55; // and is in front of the Shield
+const LEAVE = 18.75; // the camera leaves that too
+const REST = 20.75; // and has come to rest
 const LINES = [9.6, 11.2, 12.8, 13.95]; // All hail / All hail / God Emperor / Doom
 const QUIET = 16; // the words are gone
-const RELEASE = 16.7; // the page can be used again
-const END = 17.1; // the globe is an ordinary globe again
+// the Shield: it starts, how long until its last piece starts, how long a piece takes (make_wall.py)
+const WALL = [16.35, 1.35, 0.95];
+const LOCK = WALL[0] + WALL[2]; // the part in front of the camera stands
+const UP = LOCK + WALL[1]; // all of it does
+const RELEASE = 20.6; // the page can be used again
+const END = 21; // the globe is an ordinary globe again
 
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const smooth = (a, b, x) => {
@@ -166,29 +169,20 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
   const own = []; // everything to throw away afterwards
   const keep = (x) => (own.push(x), x);
 
-  const lands = globe.lands.map(({ n, middle, area, rim }, i) => {
-    const name = `S${String(n).padStart(2, '0')}`;
-    const last = name === LAST;
-    const axis = new THREE.Vector3(hash(i) - 0.5, hash(i + 9) - 0.5, hash(i + 5) - 0.5).normalize();
-    return {
-      land: globe.lands[i],
-      rim,
-      middle,
-      area,
-      last,
-      axis, // it tumbles around this
-      orbit: new THREE.Vector3().crossVectors(middle, axis).normalize(), // and circles around this
-      at: last ? HIT : (LANDS_AT[name] ?? 5),
-      fall: last ? 2.3 : 1.35 + hash(i + 3) * 0.7,
-      far: last ? 4.6 : 1.5 + hash(i + 1) * 2.5,
-      swirl: last ? 0 : 1.1 + hash(i + 2) * 1.1,
-      tumble: (hash(i + 4) < 0.5 ? -1 : 1) * (last ? 0.55 : 1.6 + hash(i + 6) * 2.6),
-      place: new THREE.Vector3(),
-      turn: new THREE.Quaternion(),
-      caught: 0,
-      since: -9,
-    };
-  });
+  const pieces = globe.lands.filter((l) => l.n !== world.WALL); // the last in the file, so the others keep their numbers
+  const lands = pieces.map((land, i) => ({
+    flight: flightOf(land.n, i, land.middle.toArray()),
+    land,
+    rim: land.rim,
+    middle: land.middle,
+    area: land.area,
+    last: land.n === LAST,
+    place: new THREE.Vector3(),
+    turn: new THREE.Quaternion(),
+    caught: 0,
+    since: -9,
+  }));
+  for (const l of lands) l.at = l.flight.at;
   const doom = lands.find((l) => l.last) ?? lands[0];
   // the castle: its towers break out of the ground with the voice, and the keep with the last word
   const rises = Array.from({ length: world.pieces }, (_, i) => {
@@ -356,35 +350,30 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
   }
 
   // the camera looks at the side where Doomstadt will land
-  const facing = new THREE.Spherical().setFromVector3(doom.middle);
+  const side = doom.middle.toArray();
+  let lit = false; // the visitor has already seen the lands float in the dark, so they are there from the start
   const spot = new THREE.Spherical();
   const v = new THREE.Vector3();
+  // the Shield begins to rise in front of the camera and runs on to both sides
+  const shield = globe.lands.find((l) => l.n === world.WALL).spot;
+  const reach = 1 / (1 - Math.min(...world.wall.map((p) => p.dot(shield))));
+  const along = shield.clone().multiplyScalar(reach);
+  const sites = [...world.wall].sort((a, b) => b.dot(shield) - a.dot(shield));
+  const dive = new THREE.Vector3().crossVectors(castle, shield).normalize();
+  const still = new THREE.Quaternion();
+  const ahead = new THREE.Vector3();
+  const aside = new THREE.Vector3();
   const turn = new THREE.Quaternion();
   const scale = new THREE.Vector3();
   const matrix = new THREE.Matrix4();
   const breath = (x) => (x < 0 ? 0 : Math.exp(-x * 3.2) * (1 - Math.exp(-x * 30)));
 
-  /** Drifts in the dark, is caught, falls faster and faster, hits. */
   function placeLand(l, t) {
-    const start = l.at - l.fall;
-    const u = clamp((t - start) / l.fall);
-    const wait = Math.max(0, start - t);
-    const left = 1 - Math.pow(u, l.last ? 2.1 : 2.6);
-    l.since = t - l.at;
-    l.caught = u;
-    const bounce = l.since > 0 ? -0.02 * Math.exp(-l.since * 13) * Math.cos(l.since * 34) : 0;
-    const angle = l.swirl * Math.pow(left, 1.35) + wait * 0.035;
-    l.place
-      .copy(l.middle)
-      .applyAxisAngle(l.orbit, angle)
-      .multiplyScalar(1 + l.far * left + wait * 0.05 + bounce);
-    const upright = smooth(0, l.last ? 0.72 : 0.86, u);
-    l.turn
-      .setFromAxisAngle(
-        l.axis,
-        l.tumble * (1 - upright) * (1 + 0.25 * Math.sin(t * 0.5 + l.at)) + wait * 0.12 * Math.sign(l.tumble),
-      )
-      .premultiply(turn.setFromAxisAngle(l.orbit, angle));
+    const { caught, since, place, turn: way } = poseOf(l.flight, t);
+    l.caught = caught;
+    l.since = since;
+    l.place.fromArray(place);
+    l.turn.fromArray(way);
     world.pose(l.land, l.turn, l.place);
   }
 
@@ -394,7 +383,7 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
       t < at ? 0 : (1 - Math.exp(-(t - at) * rise)) * Math.exp(-(t - at) * fade) * strength;
     const [a, b, c, d] = LINES;
     const sum = swell(a, 22, 2.3, 1) + swell(b, 22, 2.3, 1) + swell(c, 22, 1.25, 1.5) + swell(d, 16, 1.05, 1.6);
-    return sum * (1 - smooth(QUIET - 0.9, END - 0.1, t));
+    return sum * (1 - smooth(QUIET - 0.9, QUIET + 1, t));
   }
 
   function draw(t) {
@@ -417,7 +406,7 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
     to.needsUpdate = true;
     const full = landed / whole;
     const after = t - HIT;
-    const wake = smooth(1.15, 2.2, t);
+    const wake = lit ? 1 : smooth(1.15, 2.2, t);
     const fade = smooth(PEAK + 0.05, PEAK + 1, t);
     const charge = smooth(HIT + 0.05, PEAK, t);
     const settled = smooth(HIT, HIT + 1, t);
@@ -469,9 +458,10 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
     rim.intensity = before.rim * (wake * 1.5 - 0.5 * smooth(HIT - 1, HIT + 1, t));
     scene.environmentIntensity = before.environment * (0.7 * wake + 0.3 * settled);
     pool.material.opacity = smooth(HIT, HIT + 1.2, t);
-    stars.material.opacity = wake * 0.7 + 0.3 * settled;
+    stars.material.opacity = (lit ? smooth(0, 1.6, t) : wake) * 0.7 + 0.3 * settled;
 
-    rubble.visible = t > 1 && after < 0;
+    rubble.visible = (lit || t > 1) && after < 0;
+    const coming = lit ? smooth(0, 1.6, t) : 1;
     if (rubble.visible) {
       stones.forEach((s, i) => {
         const fall = 2.2 + s.own;
@@ -482,7 +472,7 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
           .applyAxisAngle(s.axis, 1.9 * left + wait * 0.05 + s.own * 3)
           .multiplyScalar(Math.max(0.05, size * 0.9) + s.far * left + wait * 0.06);
         turn.setFromAxisAngle(s.axis, t * (1 + s.own * 3));
-        rubble.setMatrixAt(i, matrix.compose(v, turn, scale.setScalar(u >= 1 ? 0 : s.size)));
+        rubble.setMatrixAt(i, matrix.compose(v, turn, scale.setScalar(u >= 1 ? 0 : s.size * coming)));
       });
       rubble.instanceMatrix.needsUpdate = true;
     }
@@ -508,44 +498,75 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
       rubble.instanceMatrix.needsUpdate = true;
     }
 
-    // the camera: close to the spark, back as the world grows, then to where the page wants the globe
-    const rest = smooth(AWAY, REST, t);
+    // the Shield: buried until the voice is done, then stone grinds up along the whole south
+    const w = clamp((t - WALL[0]) / (UP - WALL[0]));
+    world.shield(whitened ? w : -1, along);
+    if (whitened && t > WALL[0] - 0.05) {
+      rubble.visible = true;
+      stones.forEach((s, i) => {
+        const up = sites[Math.floor(Math.pow(hash(i + 0.71), 1.8) * sites.length)];
+        const x = t - WALL[0] - Math.sqrt(Math.max(0, reach - up.dot(along))) * WALL[1] - s.own * 0.6;
+        const h = x * (0.1 + hash(i + 0.55) * 0.22) - x * x * 0.4;
+        const seen = x > 0 && h > -0.02;
+        turn.setFromAxisAngle(s.axis, t * (3 + s.own * 6));
+        v.copy(s.axis)
+          .cross(up)
+          .multiplyScalar((hash(i + 0.33) - 0.5) * 0.1 * (0.4 + x));
+        v.addScaledVector(up, 1.02 + h);
+        rubble.setMatrixAt(i, matrix.compose(v, turn, scale.setScalar(seen ? 0.05 + s.size * 0.1 : 0)));
+      });
+      rubble.instanceMatrix.needsUpdate = true;
+    }
+    const grind = whitened
+      ? smooth(WALL[0], WALL[0] + 0.3, t) * (1 - smooth(LOCK - 0.05, UP, t)) * 1.3 +
+        (t > LOCK ? Math.exp(-(t - LOCK) * 6) * 6 : 0)
+      : 0;
+    world.glow(world.WALL, whitened ? 1.6 * w * (1 - smooth(UP - 0.1, END - 0.1, t)) : 0);
+
+    // the camera: close to the spark, back as the world grows, in front of the castle, down to the Shield, and then to
+    // where the page wants the globe
+    const rest = smooth(LEAVE, REST, t);
     const near = whitened ? 1 - rest : 0;
-    const narrow = Math.max(1, 0.68 / camera.aspect); // upright phones stand further back
+    const back = lit ? FAR - (FAR - 9) * smooth(0.6, 3.6, t) : 3.6 + 5.4 * smooth(0.6, 2.5, t);
     const distance = whitened
       ? globe.view.distance
-      : narrow * (3.6 + 5.4 * smooth(0.6, 2.5, t) - 2.8 * smooth(3.4, HIT - 0.5, t));
+      : standBack(camera.aspect) * (back - 2.8 * smooth(3.4, HIT - 0.5, t));
     const shake =
-      (after > 0 ? Math.exp(-after * 5) * 0.05 : 0) + Math.min(hit, 2) * 0.006 + hail * 0.004 + quake * 0.012;
+      (after > 0 ? Math.exp(-after * 5) * 0.05 : 0) + Math.min(hit, 2) * 0.006 + hail * 0.004 + (quake + grind) * 0.012;
     const jolt = (n) => (hash(Math.floor(t * 30) + n) - 0.5) * shake;
-    spot.set(
-      distance,
-      facing.phi + (whitened ? 0.6 : 0.2) - (1 - smooth(1, HIT, t)) * 0.06,
-      facing.theta - 0.1 - 0.75 * (1 - smooth(0.5, HIT - 0.3, t)) - Math.max(0, t - AWAY) * 0.047,
-    );
+    const eye = lookFrom(side, t);
+    spot.set(distance, eye.phi + (whitened ? 0.4 : 0), eye.theta - Math.max(0, t - AWAY) * 0.047);
     camera.position.setFromSpherical(spot);
+    // the spark is as large as it was in the wait, and becomes a thing in the distance
+    if (lit) halo.scale.multiplyScalar(1 + (back / 3.6 - 1) * (1 - smooth(0.4, 3, t)));
     camera.up.copy(Y);
     gaze.set(0, 0, 0);
     // the higher the castle, the further back and up the camera
     const grown = 0.45 * smooth(LINES[1] - 0.3, LINES[2] + 0.6, t) + 0.55 * smooth(LINES[3] - 0.75, LINES[3] + 0.25, t);
-    looking.copy(castle).multiplyScalar(1.185 + 0.085 * grown);
     if (near > 0) {
-      // the white light hides the cut: now the camera stands in front of the castle, and later rises away from it
-      const s = (t - PEAK) / (AWAY - PEAK);
-      const way = 0.42 - 0.6 * s;
-      const low = 1.2 - 0.08 * s;
-      const steady = Math.min(1, near);
-      from
-        .copy(castle)
-        .multiplyScalar(Math.cos(low))
-        .addScaledVector(north, -Math.sin(low) * Math.cos(way))
-        .addScaledVector(east, Math.sin(low) * Math.sin(way));
-      v.copy(camera.position).normalize().lerp(from, steady).normalize();
-      const close = (0.8 + 0.42 * grown) * Math.max(1, 0.8 / camera.aspect);
-      const away = Math.exp(Math.log(close) * steady + Math.log(distance) * (1 - steady));
-      gaze.copy(looking).multiplyScalar(steady);
-      camera.position.copy(gaze).addScaledVector(v, away);
-      camera.up.copy(Y).lerp(castle, steady).normalize();
+      // the white light hides the cut to the castle
+      const s = (Math.min(t, AWAY) - PEAK) / (AWAY - PEAK);
+      const go = smooth(AWAY, ARRIVE, t);
+      const mix = (a, b) => a + (b - a) * go;
+      const low = mix(1.2 - 0.08 * s, 1.2 - 0.06 * smooth(ARRIVE, LEAVE, t)) * near; // 0: straight down
+      const way = mix(0.42 - 0.6 * s, 0.5 - 0.75 * smooth(ARRIVE - 0.6, LEAVE + 0.4, t)) * near;
+      const wide = Math.max(1, 0.8 / camera.aspect);
+      const close = Math.exp(mix(Math.log((0.8 + 0.42 * grown) * wide), Math.log(0.62 * wide)));
+      // over this spot. It travels around the globe, rising on the way
+      v.copy(camera.position).normalize();
+      from.copy(castle).applyAxisAngle(dive, castle.angleTo(shield) * go);
+      from.applyQuaternion(turn.setFromUnitVectors(from, v).slerp(still, near));
+      const [e, n] = [scale.set(0, 1, 0).cross(from).normalize(), aside.copy(from)];
+      n.cross(e); // north
+      looking.copy(from).multiplyScalar(mix(1.185 + 0.085 * grown, 1.05));
+      gaze.copy(looking).multiplyScalar(near);
+      const flat = ahead.copy(n).multiplyScalar(Math.cos(way)).addScaledVector(e, -Math.sin(way));
+      const away = Math.exp(Math.log(close) * near + Math.log(distance) * rest) + Math.sin(go * Math.PI) * 0.7;
+      camera.position
+        .copy(gaze)
+        .addScaledVector(from, Math.cos(low) * away)
+        .addScaledVector(flat, -Math.sin(low) * away);
+      camera.up.copy(from).multiplyScalar(Math.sin(low)).addScaledVector(flat, Math.cos(low));
     }
     const nudge = 1 - 0.82 * near;
     camera.position.x += jolt(0) * nudge;
@@ -572,24 +593,30 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
   }
 
   // compile and upload everything now, while the screen is still black
-  await pause();
-  draw(3);
-  await renderer.compileAsync?.(scene, camera);
-  if (cancelled()) return (restore(), null);
-  for (const t of [3, HIT + 0.6, 0]) {
-    draw(t);
-    composer.render(0);
+  try {
     await pause();
+    draw(3);
+    await renderer.compileAsync?.(scene, camera);
+    for (const t of [3, HIT + 0.6, 0]) {
+      if (cancelled()) return (restore(), null);
+      draw(t);
+      composer.render(0);
+      await pause();
+    }
     if (cancelled()) return (restore(), null);
+  } catch (err) {
+    restore(); // never leave the globe in pieces
+    throw err;
   }
 
   let finish;
   const released = new Promise((r) => (finish = r));
   return {
     /** The globe is in its place in the page, so leaving needs no black cover. */
-    settled: () => now > REST,
-    /** flash(0..1): how white the whole window should be. Resolves when the page can be used again. */
-    play({ flash }) {
+    settled: () => now > REST - 0.3,
+    /** waited: the lands were already floating there (shards.js). flash(0..1): how white the whole window should be. Resolves when the page can be used again. */
+    play({ flash, waited = false }) {
+      lit = waited;
       const zero = performance.now();
       let last = zero;
       let slow = 0;
@@ -605,6 +632,7 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
           last = now;
           if (slow > 14 && globe.quality > 0.5 && t < HIT - 0.3) {
             globe.quality *= 0.72;
+            globe.struggling = true;
             globe.resize();
             slow = 0;
           }
@@ -628,7 +656,7 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
     /** Jump to the finished globe. */
     skip() {
       if (!whitened) onWhite();
-      const settled = now > REST;
+      const settled = now > REST - 0.3;
       whitened = true;
       restore();
       if (!settled) globe.resetCamera();

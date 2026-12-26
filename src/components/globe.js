@@ -127,7 +127,7 @@ function findCracks(renderer, { lands, ground }) {
   new THREE.CubeCamera(0.05, 5, target).update(renderer, scene);
   renderer.toneMapping = tone;
   black.dispose();
-  return target.texture;
+  return target;
 }
 
 function starfield() {
@@ -190,7 +190,7 @@ function backlight() {
 
 /**
  * Build the globe inside a stage element.
- * file: the bytes of battleworld.bin. Returns { start, stop, assemble, focus, point, at }: the globe only draws between
+ * file: the bytes of battleworld-light.bin. Returns { start, stop, assemble, focus, point, at }: the globe only draws between
  * start and stop, and assemble() gets it ready for the film in which it is put together (assembly.js).
  */
 export async function createGlobe({ stage, canvas, file }) {
@@ -254,10 +254,10 @@ export async function createGlobe({ stage, canvas, file }) {
   key.shadow.bias = -0.0008;
   key.shadow.normalBias = 0.004;
 
-  const world = await loadWorld(file, { t: time, beat, on, front, from, rings }, { shadows: true });
+  const shared = { t: time, beat, on, front, from, rings };
+  let world = await loadWorld(file, shared, { shadows: true });
   scene.add(world.group);
-  const { lands, byNumber } = world;
-  const cracks = findCracks(renderer, world);
+  let cracks = findCracks(renderer, world);
 
   const energy = new THREE.Group();
   const core = new THREE.Mesh(new THREE.SphereGeometry(CORE, 96, 64), energyMaterial());
@@ -269,7 +269,7 @@ export async function createGlobe({ stage, canvas, file }) {
     const f = i / (layerCount - 1);
     const m = new THREE.Mesh(
       new THREE.SphereGeometry(0.875 + f * 0.27, 72, 48),
-      rayMaterial(cracks, f, 20 / layerCount),
+      rayMaterial(cracks.texture, f, 20 / layerCount),
     );
     m.renderOrder = i + 3;
     layers.push(m);
@@ -383,7 +383,7 @@ export async function createGlobe({ stage, canvas, file }) {
   // what assembly.js needs to take the globe apart and put it back
   // prettier-ignore
   const parts = {
-    scene, camera, renderer, composer, bloom, bloomStrength: bloom.strength, controls, light, world, lands, core, coreRadius: CORE,
+    scene, camera, renderer, composer, bloom, bloomStrength: bloom.strength, controls, light, world, lands: world.lands, core, coreRadius: CORE,
     layers, glow, crown, stars, pool, key, rim, softLight, noise: NOISE, uniforms: { t: time, beat, flood, weld, front, from, on, rings },
     film: null, // while it plays: { frame(), apart }
     quality: 1, // share of the usual pixels
@@ -423,6 +423,8 @@ export async function createGlobe({ stage, canvas, file }) {
   // ---------- drawing ----------
   let stale = 2; // frames until the shadows are drawn again. 0: nothing moved
   let count = 0;
+  let sharper = null; // the detailed lands, waiting for a quiet moment
+  let struggling = false; // this machine had to leave out pixels
   let resting = false; // the page of a land is open in front of the globe
   const lit = new Float32Array(42);
   const last = { at: new THREE.Vector3(), zoom: 0 }; // where the camera was
@@ -500,6 +502,7 @@ export async function createGlobe({ stage, canvas, file }) {
     slow = ms > 27 ? slow + 1 : Math.max(0, slow - 1);
     if (slow < 45 || parts.quality < 0.6) return;
     parts.quality *= 0.82;
+    struggling = true;
     slow = 0;
     resize();
   }
@@ -508,7 +511,24 @@ export async function createGlobe({ stage, canvas, file }) {
     const dt = clock.getDelta();
     if (resting) return;
     pace(dt * 1000);
+    if (sharper && !parts.film && !parts.busy && !trip && !down) swap();
     draw(Math.min(0.05, dt));
+  }
+
+  /** Put the detailed lands where the light ones are. */
+  function swap() {
+    const old = [world, cracks];
+    world = sharper;
+    sharper = null;
+    Object.assign(parts, { world, lands: world.lands });
+    scene.remove(old[0].group);
+    scene.add(world.group);
+    cracks = findCracks(renderer, world);
+    for (const m of layers) m.material.uniforms.cracks.value = cracks.texture;
+    old[0].dispose();
+    old[1].dispose();
+    lit.forEach((k, n) => n && world.glow(n, k));
+    stale = 2;
   }
 
   // ---------- choosing a land ----------
@@ -518,7 +538,7 @@ export async function createGlobe({ stage, canvas, file }) {
     if (n === chosen) return;
     chosen = n;
     spin = [0, 0];
-    const l = byNumber.get(n);
+    const l = world.byNumber.get(n);
     const goal = l ? l.spot.clone() : above.clone();
     if (!l) {
       const lat = Math.min(1.02, Math.max(-1.02, Math.asin(above.y)));
@@ -547,6 +567,14 @@ export async function createGlobe({ stage, canvas, file }) {
 
   return {
     focus,
+    /** Is this machine quick enough for the detailed lands? */
+    fit: () => !light && !struggling && !parts.struggling,
+    /** Take over the detailed lands from this file, as soon as nothing is moving. */
+    async sharpen(file) {
+      const next = await loadWorld(file, { ...shared, grain: world.grain }, { shadows: true });
+      await renderer.compileAsync?.(next.group, camera, scene);
+      sharper = next;
+    },
     /** Light the edge of a land (0: none). */
     point: (n) => (pointed = n),
     /** The land at this spot of the stage, or 0. */
@@ -557,7 +585,7 @@ export async function createGlobe({ stage, canvas, file }) {
     },
     /** Three photos of a land, as addresses for <img>: from above, up close, from the ground. Then the globe rests. */
     async photos(n) {
-      const l = byNumber.get(n);
+      const l = world.byNumber.get(n);
       const { quality } = parts;
       resting = true;
       camera.clearViewOffset();
@@ -612,7 +640,8 @@ export async function createGlobe({ stage, canvas, file }) {
       chosen = pointed = 0;
       zoom = raised = 0;
       trip = null;
-      return import('./assembly.js').then((m) => m.prepareAssembly(parts, options));
+      parts.busy = true; // from here on the lands are the film's
+      return import('./assembly.js').then((m) => m.prepareAssembly(parts, options)).finally(() => (parts.busy = false));
     },
     start() {
       if (raf) return;

@@ -39,7 +39,7 @@ npm run format    # format the code with Prettier
 ├── public/
 │   ├── favicon.svg
 │   ├── models/stones.json     # Blender-modelled crystal stones (glTF, JSON form)
-│   ├── models/battleworld.bin # the Secret Wars globe (and battleworld-phone.bin)
+│   ├── models/battleworld-*.bin # the Secret Wars globe: light for everyone first, full afterwards on computers. shards.bin: the rough lands in the wait
 │   └── textures/              # Blender-rendered smoke, mist, backdrop and planets (WebP)
 ├── src/
 │   ├── main.js                # wires everything together
@@ -147,8 +147,8 @@ The whole globe is built by code: ground, cliffs, about 33,000 trees and buildin
 
 ```bash
 pip install numpy scipy
-python tools/world/build.py 170 public/models/battleworld.bin          # computers (6 MB)
-python tools/world/build.py 95 public/models/battleworld-phone.bin .5  # phones: coarser ground, half the plants (3 MB)
+python tools/world/build.py 95 public/models/battleworld-light.bin .5  # what everyone starts with, and shards.bin (1.4 MB)
+python tools/world/build.py 170 public/models/battleworld-full.bin     # follows on computers (3.6 MB)
 ```
 
 - `tools/world/doomstadt.py` builds the capital and its castle.
@@ -162,6 +162,6 @@ python tools/world/build.py 95 public/models/battleworld-phone.bin .5  # phones:
 It has two halves, both drawn with code, so there are no image files:
 
 - `src/components/opening.js`: the multiverse collapses. Its sound, `public/audio/multiverse-collapsed.mp3`, is made by `tools/audio/make_opening.py`. The voices come from [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), a free text-to-speech model.
-- `src/components/assembly.js`: the globe is put together. It takes the real globe apart and puts it back, so a rebuilt globe works too. Its sound, `public/audio/battleworld-assembles.mp3`, is made by `tools/audio/make_assembly.py`, with one stone hit for every landing. The voice at the end is made by `tools/audio/make_hail.py`. While it speaks, the castle of Doomstadt rises out of the ground in 12 pieces, and `tools/audio/make_castle.py` adds the stone for them.
+- `src/components/assembly.js`: the globe is put together. It takes the real globe apart and puts it back, so a rebuilt globe works too. Its sound, `public/audio/battleworld-assembles.mp3`, is made by `tools/audio/make_assembly.py`, with one stone hit for every landing. The voice at the end is made by `tools/audio/make_hail.py`. While it speaks, the castle of Doomstadt rises out of the ground in 12 pieces, and `tools/audio/make_castle.py` adds the stone for them. After the voice the Shield rises around the south, with the sound from `tools/audio/make_wall.py`.
 
 If you make a new recording, update the moments at the top of the matching file.
