@@ -287,16 +287,19 @@ export function initLandDetails(globe, { go }) {
           <p class="det-sub">Drag the divider left or right to compare the original comic era with Doom’s Battleworld.</p>
         </div>
         <div class="det-wipe" style="--split:50%">
-          <img class="det-wipe-img bw" src="${heroSrc}" alt="${esc(`${NAMES[n]} — Battleworld comic art`)}"
-               width="${v.hero.w}" height="${v.hero.h}" loading="lazy" style="object-position:${v.hero.pos}" />
-          <img class="det-wipe-img orig" src="./images/origins/${d.compare.originImg}"
-               alt="${esc(`${d.compare.originTitle} — original comic art`)}"
-               width="${d.compare.originW}" height="${d.compare.originH}" loading="lazy" />
+          <div class="det-wipe-layer bw">
+            <img class="det-wipe-img" src="${heroSrc}" alt="${esc(`${NAMES[n]} — Battleworld comic art`)}"
+                 width="${v.hero.w}" height="${v.hero.h}" loading="lazy" />
+          </div>
+          <div class="det-wipe-layer orig">
+            <img class="det-wipe-img" src="./images/origins/${d.compare.originImg}"
+                 alt="${esc(`${d.compare.originTitle} — original comic art`)}"
+                 width="${d.compare.originW}" height="${d.compare.originH}" loading="lazy" />
+          </div>
           <span class="det-wipe-pill orig" aria-hidden="true">Original · ${esc(d.compare.originLabel)}</span>
           <span class="det-wipe-pill bw" aria-hidden="true">Battleworld · ${esc(v.hero.source)}</span>
-          <div class="det-wipe-line" aria-hidden="true">
-            <span class="det-wipe-handle">◄ ►</span>
-          </div>
+          <div class="det-wipe-line" aria-hidden="true"></div>
+          <span class="det-wipe-handle" aria-hidden="true">◄ ►</span>
           <input class="det-wipe-range" type="range" min="0" max="100" value="50"
                  aria-label="Slide to compare ${esc(d.compare.originTitle)} with Battleworld's ${esc(NAMES[n])}" />
         </div>
