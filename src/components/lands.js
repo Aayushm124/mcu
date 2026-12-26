@@ -1,6 +1,7 @@
 import { $, esc } from '../lib/utils.js';
 import { LANDS, NAMES } from '../data/lands.js';
 import { initLandDetails } from './landDetails.js';
+import { initLandMap } from './landMap.js';
 
 /* Choosing a land on the globe: a name while pointing at it, a panel once it is picked. */
 export function initLands(globe) {
@@ -9,6 +10,7 @@ export function initLands(globe) {
   const panel = $('sw-land');
   let picked = 0;
   const details = initLandDetails(globe, { go: pick });
+  const map = initLandMap(globe, { go: pick });
   const step = (d) => ((picked - 1 + d + 41) % 41) + 1;
 
   const top = (n) => `
@@ -84,5 +86,5 @@ export function initLands(globe) {
     if (e.key === 'Escape') pick(0);
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') pick(step(e.key === 'ArrowLeft' ? -1 : 1));
   });
-  return { pick };
+  return { pick, closeMap: map.close };
 }
