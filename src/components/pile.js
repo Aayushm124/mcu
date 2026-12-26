@@ -3,6 +3,7 @@ import { $, rnd, calm } from '../lib/utils.js';
 import { pool } from '../lib/data.js';
 import { state } from '../lib/state.js';
 import { cardHTML } from './card.js';
+import { wake } from '../lib/posters.js';
 
 const PILE_SIZE = 12;
 let cloud;
@@ -47,7 +48,7 @@ export function renderPile() {
     .map((x, k) => {
       const bob = `--bd:${(5 + rnd(x.i, 3) * 4).toFixed(2)}s;--bdl:-${(rnd(x.i, 4) * 6).toFixed(2)}s`;
       return `<div class="fl${k < featured.length ? '' : ' extra'}" data-f="${x.i}">
-        <div class="in"><div class="bob" style="${bob}">${cardHTML(x)}</div></div>
+        <div class="in"><div class="bob" style="${bob}">${cardHTML(x, '', k >= featured.length)}</div></div>
       </div>`;
     })
     .join('');
@@ -143,6 +144,7 @@ export function placeHits() {
       inner.style.opacity = '';
     }
     o.el.classList.add('hit');
+    wake(o.el);
     o.el.classList.toggle('hero', k === 0);
 
     if (k === 0) {

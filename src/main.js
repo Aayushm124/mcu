@@ -1,6 +1,7 @@
 import './styles/main.css';
 
 import { state } from './lib/state.js';
+import { initPosters } from './lib/posters.js';
 import { initAmbient } from './components/ambient.js';
 import { initPile, renderPile } from './components/pile.js';
 import { initSearch, runSearch } from './components/search.js';
@@ -32,6 +33,7 @@ chips.forEach((chip) =>
   }),
 );
 
+initPosters();
 initAmbient();
 initPile();
 initSearch({ onOpen: openDetail });

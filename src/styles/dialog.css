@@ -162,6 +162,10 @@ dialog::backdrop {
     aspect-ratio: auto;
     height: 180px;
   }
+  /* a wide strip of the poster: the faces are usually in the upper half */
+  .dl .card .art {
+    object-position: 50% 22%;
+  }
   .card h3 {
     font-size: 18px;
   }

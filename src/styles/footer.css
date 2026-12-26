@@ -7,3 +7,18 @@ footer p {
   margin: 0 0 6px;
   max-width: 80ch;
 }
+.tmdb:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.tmdb a {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  color: inherit;
+}
+.tmdb img {
+  height: 12px;
+}

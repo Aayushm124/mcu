@@ -92,6 +92,16 @@ Open `src/data/titles.js` and add an object:
 
 For a returning series, add `nextSeason: { number: 2, release: '2027-01-13' }` to its entry. If the exact day isn't known, use `'2027-03'` or `'2027'`. The timeline tree covers Phases 1–6, so Phase 7 titles appear in search and the archive only.
 
+## Posters
+
+Before every build, `tools/posters/fetch.mjs` looks up the official poster of every title on [TMDB](https://www.themoviedb.org) and writes the list to `src/data/posters.json`. The pictures are loaded from TMDB's own servers. It needs a free key:
+
+1. Make an account on themoviedb.org, then open **Settings → API** and ask for a key.
+2. On Vercel, open the project's **Settings → Environment Variables** and add `TMDB_API_KEY`. On GitHub Pages, add it as a repository secret with the same name. On your own computer, put `TMDB_API_KEY=...` in a file called `.env`.
+3. Deploy again.
+
+The key is only used while building and is never part of the site. Do not commit it, and do not give it a name that starts with `VITE_`, because Vite would publish it. Without a key, every title shows its drawn card.
+
 ## Editing the watch path
 
 A title that needs nothing else watched first can have a `standalone: '...'` note, shown in its details.
@@ -123,7 +133,7 @@ python tools/blender/model_stones.py               # (alternative) procedurally 
 
 ## Notes
 
-- Poster tiles are original generated designs, not studio artwork. No Marvel logos are used.
+- Posters come from TMDB and belong to their studios. This product uses the TMDB API but is not endorsed or certified by TMDB. Titles without a poster show a drawn card. The site has to stay non-commercial, or TMDB needs a licence.
 - Upcoming release dates can change.
 - This is a fan project and is not affiliated with Marvel or Disney.
 

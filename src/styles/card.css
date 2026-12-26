@@ -1,4 +1,4 @@
-/* Generated poster card, used in the pile, the archive grid and the detail panel.
+/* Poster card, used in the pile, the archive grid and the detail panel.
    --h is the title's hue; container queries scale the text with the card width. */
 .card {
   --h: 0;
@@ -24,6 +24,20 @@
   box-shadow:
     0 14px 34px rgba(0, 0, 0, 0.6),
     inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+/* the official poster, over the drawn card */
+.card .art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.card .art.in {
+  opacity: 1;
 }
 
 /* light streak on hover */

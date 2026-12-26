@@ -1,3 +1,4 @@
+import { smallPoster } from '../lib/posters.js';
 import anime from 'animejs/lib/anime.es.js';
 import { $, esc, calm } from '../lib/utils.js';
 import { DATA } from '../lib/data.js';
@@ -125,7 +126,8 @@ async function flyThrough(id) {
   tunnel.style.setProperty('--tw', `${tw}px`);
   tunnel.innerHTML = Array.from({ length: count }, () => {
     const x = randomTitle();
-    return `<div class="itile" style="--h:${x.hue}">${esc(x.title)}</div>`;
+    const art = smallPoster(x);
+    return `<div class="itile" style="--h:${x.hue}">${esc(x.title)}${art ? `<img class="art" src="${art}" alt="" />` : ''}</div>`;
   }).join('');
 
   // scatter posters around the flight path (golden-angle spiral), receding into depth

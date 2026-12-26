@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "posters": "node tools/posters/fetch.mjs",
+    "prebuild": "node tools/posters/fetch.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "format": "prettier --write \"src/**/*.{js,css}\" index.html"
