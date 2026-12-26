@@ -2,6 +2,7 @@ import TITLES from '../data/titles.js';
 import CONNECTIONS from '../data/connections.js';
 import LINKS from '../data/links.js';
 import HEROES from '../data/heroes.js';
+import GROUPS from '../data/groups.js';
 import { formatDate, parseDate, parseWindow, plain, today } from './utils.js';
 
 /** All titles, normalised with parsed dates and a search key. */
@@ -10,6 +11,7 @@ export const DATA = TITLES.map((t, i) => {
   return {
     ...t,
     i,
+    id: t.id ?? t.title,
     date,
     year: date.getFullYear(),
     upcoming: date > today,
@@ -20,7 +22,7 @@ export const DATA = TITLES.map((t, i) => {
 });
 
 const byDate = [...DATA].sort((a, b) => a.date - b.date);
-const byTitle = new Map(DATA.map((x) => [x.title, x]));
+const byTitle = new Map(DATA.map((x) => [x.id, x]));
 const chrono = (a, b) => a.date - b.date;
 
 // Wire up the watch path: before = direct prerequisites, after = titles that build on this one.
@@ -51,12 +53,12 @@ export const CHARACTERS = HEROES.map((c) => ({
 }));
 
 /** Why `later` builds on `earlier`: what carries over between them. */
-export const why = (later, earlier) => LINKS[later.title]?.[earlier.title] ?? '';
+export const why = (later, earlier) => LINKS[later.id]?.[earlier.id] ?? '';
 
 /** Direct prerequisites of x with the most important one first (the order they are written in links.js). */
 export const mainBefore = (x) => {
-  const order = Object.keys(LINKS[x.title] ?? {});
-  return [...x.before].sort((a, b) => order.indexOf(a.title) - order.indexOf(b.title));
+  const order = Object.keys(LINKS[x.id] ?? {});
+  return [...x.before].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 };
 
 /** Every title on the road to x (prerequisites of prerequisites…), in release order. */
@@ -90,3 +92,10 @@ export const nextRelease = () =>
   ]).sort((a, b) => a.date - b.date)[0];
 
 export const typeLabel = (x) => (x.type === 'film' ? 'Film' : 'Series');
+
+/** Where a title belongs: 'Phase 3', or the name of its group. */
+export const placeLabel = (x) => (x.group ? GROUPS[x.group].name : `Phase ${x.phase}`);
+
+/** The same as a heading for the archive, and its place in the order: the phases first, then the groups. */
+export const placeHeading = (x) => (x.group ? GROUPS[x.group].heading : `Phase ${x.phase}`);
+export const placeOrder = (x) => (x.group ? 100 + Object.keys(GROUPS).indexOf(x.group) : x.phase);

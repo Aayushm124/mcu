@@ -1,5 +1,5 @@
 import { $, esc, formatDate, daysUntil } from '../lib/utils.js';
-import { DATA, mainBefore, neighbours, typeLabel, why } from '../lib/data.js';
+import { DATA, mainBefore, neighbours, placeLabel, typeLabel, why } from '../lib/data.js';
 import { spoilersShown, spoilerLabel, toggleSpoilers } from '../lib/spoilers.js';
 import { cardHTML } from './card.js';
 import { openPath } from './path.js';
@@ -58,7 +58,7 @@ export function openDetail(i) {
     <div class="dbody">
       <button class="x" id="xb" aria-label="Close">×</button>
       <h2 id="dt">${esc(x.title)}</h2>
-      <div class="meta"><span>${typeLabel(x)}</span><span>Phase ${x.phase}</span><span>${status(x)}</span></div>
+      <div class="meta"><span>${typeLabel(x)}</span><span>${placeLabel(x)}</span><span>${status(x)}</span></div>
       <p>${esc(x.synopsis)}</p>
       ${standalone(x)}
       <dl class="facts">

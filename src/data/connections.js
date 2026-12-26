@@ -1,6 +1,6 @@
 // What to watch before each title: the films and series it directly builds on.
 // "Leads to" is worked out automatically as the reverse of this list.
-// Titles must match src/data/titles.js exactly. Titles with nothing required are left out.
+// Titles must match src/data/titles.js exactly (or its id, for titles that share a name). Titles with nothing required are left out.
 
 export default {
   'Iron Man 2': ['Iron Man'],
@@ -43,16 +43,16 @@ export default {
   'Secret Invasion': ['Captain Marvel', 'Spider-Man: Far From Home'],
   'The Marvels': ['Captain Marvel', 'WandaVision', 'Ms. Marvel'],
   Echo: ['Hawkeye'],
-  'Deadpool & Wolverine': ['Loki'],
+  'Deadpool & Wolverine': ['Loki', 'Logan', 'Deadpool 2'],
   'Agatha All Along': ['WandaVision'],
   'Captain America: Brave New World': ['The Falcon and the Winter Soldier', 'The Incredible Hulk', 'Eternals'],
-  'Daredevil: Born Again': ['Hawkeye', 'Echo'],
+  'Daredevil: Born Again': ['Daredevil', 'The Punisher', 'Hawkeye', 'Echo'],
   'Thunderbolts*': ['Black Widow', 'The Falcon and the Winter Soldier', 'Ant-Man and the Wasp'],
   Ironheart: ['Black Panther: Wakanda Forever'],
   'Eyes of Wakanda': ['Black Panther'],
   'Marvel Zombies': ['What If…?'],
   'Wonder Man': ['Iron Man 3', 'Shang-Chi and the Legend of the Ten Rings'],
-  'The Punisher: One Last Kill': ['Daredevil: Born Again'],
+  'The Punisher: One Last Kill': ['The Punisher', 'Daredevil: Born Again'],
   'Spider-Man: Brand New Day': ['Spider-Man: No Way Home', 'The Punisher: One Last Kill'],
   VisionQuest: ['WandaVision', 'Agatha All Along'],
   'Avengers: Doomsday': [
@@ -64,4 +64,19 @@ export default {
   ],
   'Avengers: Secret Wars': ['Avengers: Doomsday'],
   'Black Panther 3': ['Black Panther: Wakanda Forever'],
+
+  // the Defenders series
+  'Luke Cage': ['Jessica Jones'],
+  'The Defenders': ['Daredevil', 'Jessica Jones', 'Luke Cage', 'Iron Fist'],
+  'The Punisher': ['Daredevil'],
+
+  // the X-Men films
+  X2: ['X-Men (2000)'],
+  'X-Men: The Last Stand': ['X2'],
+  'The Wolverine': ['X-Men: The Last Stand'],
+  'X-Men: Days of Future Past': ['X-Men: First Class', 'X-Men: The Last Stand', 'The Wolverine'],
+  'X-Men: Apocalypse': ['X-Men: First Class', 'X-Men: Days of Future Past'],
+  Logan: ['The Wolverine', 'X-Men: Days of Future Past'],
+  'Deadpool 2': ['Deadpool'],
+  'Dark Phoenix': ['X-Men: Apocalypse'],
 };

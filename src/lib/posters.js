@@ -9,7 +9,7 @@ const at = (path, width) => `https://image.tmdb.org/t/p/w${width}${path}`;
 
 /** The <img> that covers a card, or nothing. later: do not load it until wake() is called. */
 export function posterHTML(x, later = false) {
-  const path = POSTERS[x.title];
+  const path = POSTERS[x.id];
   if (!path) return '';
   const wait = later ? 'data-' : '';
   const sizes = [185, 342, 500].map((w) => `${at(path, w)} ${w}w`).join(', ');
@@ -17,7 +17,7 @@ export function posterHTML(x, later = false) {
 }
 
 /** A small one, for the intro. */
-export const smallPoster = (x) => (POSTERS[x.title] ? at(POSTERS[x.title], 185) : '');
+export const smallPoster = (x) => (POSTERS[x.id] ? at(POSTERS[x.id], 185) : '');
 
 /** Load a poster that was told to wait. */
 export function wake(el) {

@@ -1,6 +1,6 @@
 # The MCU Reel
 
-An unofficial fan index of every Marvel Studios film and Disney+ series, from _Iron Man_ (2008) to _Black Panther 3_ (2028), current to December 2026.
+An unofficial fan index of every Marvel Studios film and Disney+ series, the six Defenders series made for Netflix and the thirteen X-Men films of 20th Century Fox. Current to December 2026.
 
 ## Features
 
@@ -14,7 +14,7 @@ An unofficial fan index of every Marvel Studios film and Disney+ series, from _I
 - **Fracture (Phase 4)**: a mirror is struck, cracks and bursts, and every shard becomes a window into a different invented world, drawn in a shader. The shards snap back together with the cracks still glowing. The loop takes 14 seconds.
 - **Incursions (Phase 6)**: open the Incursions phase and a 12-second loop plays above its branch. An alternate amber Earth drifts in from deep space toward our blue world, the sky turns red, lightning arcs between the atmospheres, and on contact there's a flash, a shake and a burst of fragments. The planet surfaces and clouds are rendered in Blender.
 - **Detail panel**: release date, phase, director, cast, synopsis and previous/next navigation through the release timeline.
-- **Archive**: a "Browse all" button opens the full list, sortable by phase, newest first or A–Z, with Movies / Series filters.
+- **Archive**: a "Browse all" button opens the full list, sortable by phase, newest first or A–Z, with Movies / Series filters. The Defenders series and the X-Men films have their own sections below the phases.
 - **Secret Wars**: the broken-metal tab opens a place of its own at `#secret-wars`, with a globe made of 41 lands held together by moving green energy. The first visit starts with a short opening: worlds crack, a voice says the multiverse has collapsed, and everything falls into one point. Then the globe's 41 lands drift in from the dark and lock together around the spark that is left. A voice hails God Emperor Doom, and with every line his castle rises further out of the ground. It can be skipped, muted and replayed. Click a land to fly down to it and read its story. All 41 lands have one. “More details” opens a full page with pictures of the land taken live from the globe, who you meet there and links to the real comics on marvel.com. Based on the 2015 comics.
 - **Next up**: counts down to the nearest new title or new season.
 - **Keyboard**: `/` to search, `Enter` to open the top match, `Esc` to clear.
@@ -90,6 +90,8 @@ Open `src/data/titles.js` and add an object:
 
 `type` is `"film"` or `"series"`. `hue` (0–360) sets the colour of the generated poster. Titles with a future `release` date are marked "Coming soon" automatically, and the nearest one appears in the "Next up" countdown.
 
+A title from outside the MCU's phases has a `group` (`'defenders'` or `'xmen'`, see `src/data/groups.js`) instead of a `phase`. It appears everywhere except on the timeline tree. If two titles have the same name, give one of them an `id` and use that in the other data files.
+
 For a returning series, add `nextSeason: { number: 2, release: '2027-01-13' }` to its entry. If the exact day isn't known, use `'2027-03'` or `'2027'`. The timeline tree covers Phases 1–6, so Phase 7 titles appear in search and the archive only.
 
 ## Posters
@@ -99,6 +101,8 @@ Before every build, `tools/posters/fetch.mjs` looks up the official poster of ev
 1. Make an account on themoviedb.org, then open **Settings → API** and ask for a key.
 2. On Vercel, open the project's **Settings → Environment Variables** and add `TMDB_API_KEY`. On GitHub Pages, add it as a repository secret with the same name. On your own computer, put `TMDB_API_KEY=...` in a file called `.env`.
 3. Deploy again.
+
+If TMDB writes a title differently, add `tmdb: 'Their title'` to it in `src/data/titles.js`.
 
 The key is only used while building and is never part of the site. Do not commit it, and do not give it a name that starts with `VITE_`, because Vite would publish it. Without a key, every title shows its drawn card.
 

@@ -172,6 +172,9 @@ export default {
     Hawkeye: 'Maya shot Kingpin at the end of Hawkeye, and this is her story after that night.',
   },
   'Deadpool & Wolverine': {
+    'Deadpool 2':
+      'Wade fixed his past with Cable’s time machine and put his strange little family back together. Now that whole world is at risk.',
+    Logan: 'Logan died a hero, and it turns out that his world cannot go on without him.',
     Loki: 'The TVA and its rule of pruning timelines decide the fate of Deadpool’s whole world.',
   },
   'Agatha All Along': {
@@ -187,6 +190,9 @@ export default {
       'The giant Celestial frozen in the ocean has become Celestial Island, the source of the metal everyone is fighting over.',
   },
   'Daredevil: Born Again': {
+    Daredevil:
+      'This is the next chapter of the same story, with the same Matt, Fisk, Karen and Foggy, and Bullseye is still angry.',
+    'The Punisher': 'Frank Castle is the same man from his own series, and Matt goes looking for him.',
     Hawkeye: 'Wilson Fisk came back in Hawkeye, which brought Kingpin into this part of the universe.',
     Echo: 'The end of Echo shows Fisk deciding to run for mayor of New York.',
   },
@@ -212,6 +218,7 @@ export default {
       'Trevor was last seen freed from the Ten Rings, and he picks up from there.',
   },
   'The Punisher: One Last Kill': {
+    'The Punisher': 'Two seasons showed how Frank lost his family and what he did about it. He is still not done.',
     'Daredevil: Born Again':
       'Frank Castle escaped Fisk’s secret prison in the finale, and this picks up with him on the loose.',
   },
@@ -240,5 +247,56 @@ export default {
   'Black Panther 3': {
     'Black Panther: Wakanda Forever':
       'The mid-credits scene introduced T’Challa’s young son, who shares his father’s name.',
+  },
+
+  // ---------- the Defenders series ----------
+  'Luke Cage': {
+    'Jessica Jones':
+      'Luke first shows up in Jessica’s series, where he loses his bar and learns how his wife really died.',
+  },
+  'The Defenders': {
+    Daredevil: 'Elektra died in Matt’s arms, and the Hand took her body because they had plans for her.',
+    'Jessica Jones': 'After Kilgrave, Jessica wants no more cases, until one leads her straight to the Hand.',
+    'Luke Cage': 'Luke comes home to Harlem from prison, and starts asking why young men there keep dying.',
+    'Iron Fist': 'Danny left K’un-Lun without a guard, and he has been chasing the Hand around the world since.',
+  },
+  'The Punisher': {
+    Daredevil: 'Frank’s war began in the second season of Daredevil, and it ended with everyone believing he is dead.',
+  },
+
+  // ---------- the X-Men films ----------
+  X2: {
+    'X-Men (2000)':
+      'Magneto sits in his plastic prison, and Logan is still looking for the place where he got his claws.',
+  },
+  'X-Men: The Last Stand': {
+    X2: 'Jean gave her life to save the team at the lake. That is not where her story ends.',
+  },
+  'The Wolverine': {
+    'X-Men: The Last Stand':
+      'Logan had to kill Jean to stop her. He sees her every night and has given up on being a hero.',
+  },
+  'X-Men: Days of Future Past': {
+    'X-Men: First Class':
+      'Charles lost the use of his legs, his school and both his friends, and in 1973 he has given up.',
+    'X-Men: The Last Stand': 'The older team is the one from the first three films, years later and nearly wiped out.',
+    'The Wolverine':
+      'Its end-credits scene has Charles and Erik come to Logan together to warn him about what is coming.',
+  },
+  'X-Men: Apocalypse': {
+    'X-Men: Days of Future Past':
+      'Raven stopped the killing in front of the whole world, so mutants are known, and she has become a legend to them.',
+    'X-Men: First Class': 'Charles took Moira’s memory of the first team, and now he needs her help.',
+  },
+  Logan: {
+    'The Wolverine': 'He is still the man who cannot die, but the metal in his body is now slowly poisoning him.',
+    'X-Men: Days of Future Past':
+      'It ended with everyone alive again. Logan shows how little of that was left years later.',
+  },
+  'Deadpool 2': {
+    Deadpool: 'Wade got Vanessa back and found work he is good at, which gives him something to lose.',
+  },
+  'Dark Phoenix': {
+    'X-Men: Apocalypse': 'Jean let her full power loose to beat Apocalypse, and everyone saw what was inside her.',
   },
 };

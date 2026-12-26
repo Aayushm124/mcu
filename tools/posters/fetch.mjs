@@ -17,6 +17,7 @@ const known = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
 const same = (s) =>
   String(s ?? '')
     .toLowerCase()
+    .replace(/^marvel['’]s /, '') // "Marvel's Daredevil"
     .normalize('NFD')
     .replace(/&/g, 'and')
     .replace(/[^a-z0-9]/g, '');
@@ -35,7 +36,8 @@ async function ask(path, params) {
 }
 
 /** Only an exact title from the right year counts: no poster is better than the wrong one. */
-async function findPoster({ title, release, type }) {
+async function findPoster({ title: ours, tmdb, release, type }) {
+  const title = tmdb ?? ours;
   const year = +release.slice(0, 4);
   const kinds = type === 'film' ? ['movie'] : ['tv', 'movie']; // TMDB files one-off specials under films
   for (const kind of kinds) {
@@ -57,17 +59,18 @@ if (!KEY) console.log(`Posters: no TMDB_API_KEY, so nothing new is fetched (${Ob
 else {
   try {
     const found = {};
+    const id = (t) => t.id ?? t.title;
     const missing = [];
     const queue = [...TITLES];
     const worker = async () => {
       for (let t; (t = queue.shift());) {
         const poster = await findPoster(t);
-        if (poster) found[t.title] = poster;
-        else missing.push(t.title);
+        if (poster) found[id(t)] = poster;
+        else missing.push(id(t));
       }
     };
     await Promise.all(Array.from({ length: 6 }, worker));
-    const sorted = Object.fromEntries(TITLES.filter((t) => found[t.title]).map((t) => [t.title, found[t.title]]));
+    const sorted = Object.fromEntries(TITLES.filter((t) => found[id(t)]).map((t) => [id(t), found[id(t)]]));
     writeFileSync(FILE, `${JSON.stringify(sorted, null, 2)}\n`);
     console.log(`Posters: ${Object.keys(sorted).length} of ${TITLES.length} found.`);
     if (missing.length) console.log(`  These keep their drawn card: ${missing.join(', ')}`);
