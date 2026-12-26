@@ -496,7 +496,7 @@ function createStage(canvas) {
 
   return {
     draw,
-    rocks: (response) => createShards(gl, link, response),
+    rocks: (bytes) => createShards(gl, link, bytes),
     /** Slower machines get fewer pixels. The film is dark and soft, so it hardly shows. */
     lighten() {
       ratio *= 0.65;
@@ -598,6 +598,23 @@ function createVoice(context, buffer) {
   };
 }
 
+// ---------- what it needs from the network ----------
+
+const files = {};
+/** Fetch a file once and keep it, so it can be here before the film is asked for. Resolves to its bytes. */
+const file = (url) =>
+  (files[url] ??= fetch(url, { priority: 'high' })
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: ${r.status}`))))
+    .catch((err) => {
+      delete files[url]; // the next try starts again
+      throw err;
+    }));
+const VOICES = './audio/multiverse-collapsed.mp3';
+const ROCKS = './audio/battleworld-assembles.mp3';
+const SHARDS = './models/shards.bin';
+/** The parts the film begins with. Resolves when they are here, or failed. */
+export const prefetch = () => Promise.allSettled([file(VOICES), file(SHARDS)]);
+
 // ---------- the film ----------
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -618,6 +635,7 @@ export function playOpening({ context, prepare, progress, landing }) {
   box.innerHTML = `
     <canvas aria-hidden="true"></canvas>
     <div class="opening-flash"></div>
+    <div class="sw-spark" aria-hidden="true"></div>
     <p class="opening-words">The multiverse has collapsed. All hail. All hail God Emperor Doom.</p>
     <p class="opening-wait" role="status"></p>
     <div class="opening-keys">
@@ -702,14 +720,13 @@ export function playOpening({ context, prepare, progress, landing }) {
   (async () => {
     // black first, then paint: the tab gets its moment to slam shut
     await wait(420);
-    const load = (name) =>
-      fetch(`./audio/${name}.mp3`, { priority: 'high' })
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${name}: ${r.status}`))))
-        .then((data) => context.decodeAudioData(data))
+    const load = (url) =>
+      file(url)
+        .then((data) => context.decodeAudioData(data.slice(0)))
         .catch((err) => void console.warn('Part of the opening plays without sound:', err));
-    const sound = load('multiverse-collapsed');
-    const tumble = load('battleworld-assembles');
-    const shapes = fetch('./models/shards.bin', { priority: 'high' });
+    const sound = load(VOICES);
+    const tumble = load(ROCKS);
+    const shapes = file(SHARDS);
     shapes.catch(() => {});
     await Promise.race([document.fonts?.load('66px Anton') ?? null, wait(2000)]).catch(() => {});
     if (over) return;
@@ -720,6 +737,7 @@ export function playOpening({ context, prepare, progress, landing }) {
     stage.draw(0, 0); // compiles everything before the clock starts
     await new Promise(requestAnimationFrame);
     labelSound();
+    box.classList.add('playing');
     voice.start();
 
     const zero = performance.now();

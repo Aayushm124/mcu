@@ -100,19 +100,19 @@ function rayMaterial(cracks, f, strength) {
   });
 }
 
+// kept, because making its shader again takes a quarter of a second
+const black = new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide });
+
 /** Look outward from the centre of the globe: land is black, gaps are white. */
 function findCracks(renderer, { lands, ground }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(1, 1, 1);
-  const black = new THREE.MeshBasicMaterial({
-    color: 0,
-    side: THREE.DoubleSide,
-  });
   for (const l of lands) {
     if (!l.faces[1]) continue;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', ground.attributes.position);
     g.setIndex(ground.index);
+    g.boundingSphere = l.ball; // or three.js measures every point of the globe again, for each land
     g.setDrawRange(l.faces[0] * 3, l.faces[1] * 3); // the surface, without the cliffs
     const m = new THREE.Mesh(g, black);
     m.frustumCulled = false;
@@ -126,7 +126,6 @@ function findCracks(renderer, { lands, ground }) {
   renderer.toneMapping = THREE.NoToneMapping;
   new THREE.CubeCamera(0.05, 5, target).update(renderer, scene);
   renderer.toneMapping = tone;
-  black.dispose();
   return target;
 }
 
@@ -388,7 +387,7 @@ export async function createGlobe({ stage, canvas, file }) {
     film: null, // while it plays: { frame(), apart }
     quality: 1, // share of the usual pixels
     view: { distance: 5, x: 0, y: 0, W: 1, H: 1 },
-    resize, aim, setClock: (v) => (t = v),
+    resize, aim, compile, setClock: (v) => (t = v),
     resetCamera: () => (above.copy(START), resize()),
     /** Carry on from wherever the film left the camera. */
     takeCamera: () => (above.copy(camera.position).normalize(), (zoom = 0), (trip = null), (spin = [0, 0])),
@@ -472,7 +471,7 @@ export async function createGlobe({ stage, canvas, file }) {
       lamps(above.copy(camera.position).normalize(), near);
       sky(near);
       world.look(camera, { all: apart, closeUp: near > 0.3 });
-      renderer.shadowMap.needsUpdate = key.shadow.intensity > 0 && count % 3 === 0;
+      renderer.shadowMap.needsUpdate = key.shadow.intensity > 0 && count % (parts.easy ? 8 : 3) === 0;
       return composer.render(dt);
     }
     t += dt;
@@ -498,10 +497,29 @@ export async function createGlobe({ stage, canvas, file }) {
   }
   // fewer pixels on machines that can't keep up
   let slow = 0;
+  let usual = 16; // milliseconds for a picture, evened out
+  let before = null; // how it was before the last cut
+  let hopeless = false; // cutting did not help
   function pace(ms) {
     if (parts.film || document.hidden || ms > 400) return;
-    slow = ms > 27 ? slow + 1 : Math.max(0, slow - 1);
+    usual += (Math.min(ms, 100) - usual) * 0.05;
+    if (before && slow < -60) {
+      // a second later: did that help? If not, something else sets the pace (a battery, another window), so give it back
+      const helped = usual < before.ms * 0.88;
+      if (!helped) {
+        parts.quality = before.quality;
+        struggling = false;
+        resize();
+      }
+      hopeless = !helped;
+      before = null;
+      slow = 0;
+    }
+    if (before) return void slow--;
+    if (usual < 22) hopeless = false;
+    slow = ms > 27 && !hopeless ? slow + 1 : Math.max(0, slow - 1);
     if (slow < (light ? 20 : 45) || parts.quality < 0.6) return;
+    before = { ms: usual, quality: parts.quality };
     parts.quality *= 0.82;
     struggling = true;
     slow = 0;
@@ -516,6 +534,42 @@ export async function createGlobe({ stage, canvas, file }) {
     draw(Math.min(0.05, dt));
   }
 
+  /** Get every shader ready for the picture the page draws. (What it draws into decides which shader that is.) */
+  function compile(what) {
+    const before = renderer.getRenderTarget();
+    renderer.setRenderTarget(composer.readBuffer);
+    const done = renderer.compileAsync?.(what, camera, scene);
+    renderer.setRenderTarget(before);
+    return done;
+  }
+  /** Hand the detailed lands to the graphics card piece by piece, one in each picture, so nobody sees it happen. */
+  async function warm(next) {
+    const nook = new THREE.WebGLRenderTarget(1, 1);
+    const aside = new THREE.Scene();
+    const eye = new THREE.Camera();
+    const dot = new THREE.PointsMaterial({ size: 1 });
+    for (const piece of next.parcels()) {
+      await new Promise(requestAnimationFrame);
+      // a single point drawn with it is enough to send all of it over. These are never disposed of: the lands use them
+      const g = new THREE.BufferGeometry();
+      if (piece.isIndex) g.setAttribute('position', next.ground.attributes.position).setIndex(piece.isIndex);
+      else g.setAttribute('position', piece);
+      g.setDrawRange(0, 1);
+      g.boundingSphere = new THREE.Sphere();
+      const p = new THREE.Points(g, dot);
+      p.frustumCulled = false;
+      aside.add(p);
+      const before = renderer.getRenderTarget();
+      renderer.setRenderTarget(nook);
+      renderer.render(aside, eye);
+      renderer.setRenderTarget(before);
+      aside.remove(p);
+    }
+    await new Promise(requestAnimationFrame);
+    next.cracks = findCracks(renderer, next);
+    nook.dispose();
+    dot.dispose();
+  }
   /** Put the detailed lands where the light ones are. */
   function swap() {
     const old = [world, cracks];
@@ -524,10 +578,10 @@ export async function createGlobe({ stage, canvas, file }) {
     Object.assign(parts, { world, lands: world.lands });
     scene.remove(old[0].group);
     scene.add(world.group);
-    cracks = findCracks(renderer, world);
+    cracks = world.cracks;
     for (const m of layers) m.material.uniforms.cracks.value = cracks.texture;
-    old[0].dispose();
-    old[1].dispose();
+    // not now: what the two share would be thrown away as well, and made again in the next picture
+    setTimeout(() => old.forEach((x) => x.dispose()), 6000);
     lit.forEach((k, n) => n && world.glow(n, k));
     stale = 2;
   }
@@ -573,7 +627,8 @@ export async function createGlobe({ stage, canvas, file }) {
     /** Take over the detailed lands from this file, as soon as nothing is moving. */
     async sharpen(file) {
       const next = await loadWorld(file, { ...shared, grain: world.grain }, { shadows: true });
-      await renderer.compileAsync?.(next.group, camera, scene);
+      await compile(next.group);
+      await warm(next);
       sharper = next;
     },
     /** Light the edge of a land (0: none). */

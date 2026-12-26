@@ -45,11 +45,16 @@ async function bytesOf({ url, bytes }, onProgress) {
 
 /** Download the light globe, once: early if we can. Resolves to its bytes. */
 function fetchGlobe() {
-  import('./globe.js').catch(() => {});
-  download ??= bytesOf(LIGHT, (share) => {
-    got = share;
-    if (secretWarsOpen()) $('sw-status').textContent = progress();
-  }).catch((err) => {
+  download ??= (async () => {
+    // the film first, because it is small and it is what people see while the globe is on its way
+    const film = import('./opening.js').then((m) => !openingSeen() && m.prefetch());
+    await Promise.race([film.catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
+    for (const code of [import('./globe.js'), import('./assembly.js')]) code.catch(() => {});
+    return bytesOf(LIGHT, (share) => {
+      got = share;
+      if (secretWarsOpen()) $('sw-status').textContent = progress();
+    });
+  })().catch((err) => {
     download = null; // the next try starts again
     got = 0;
     throw err;
@@ -59,10 +64,14 @@ function fetchGlobe() {
 
 /** Once the light globe is on screen: fetch the full one quietly, and change over when nothing is moving. */
 function sharpen() {
-  if (sharp || phone || navigator.connection?.saveData || !globe?.fit()) return;
+  if (sharp || opening || phone || navigator.connection?.saveData || !globe?.fit()) return;
   sharp = true;
   bytesOf(FULL)
-    .then((file) => globe.sharpen(file))
+    .then(async (file) => {
+      while (opening) await new Promise((r) => setTimeout(r, 1000)); // never during the film
+      await new Promise((r) => setTimeout(r, 1500));
+      await globe.sharpen(file);
+    })
     .catch((err) => {
       console.warn('The globe stays as it is:', err);
       sharp = false;
@@ -119,13 +128,16 @@ async function showOpening(context) {
   const run = {};
   opening = run;
   stage.classList.add('waiting');
+  // something to look at from the first moment, however slow the connection is
+  const spark = Object.assign(document.createElement('div'), { className: 'sw-spark' });
+  stage.append(spark);
   lands?.pick(0);
   globe?.stop();
   try {
     if (!context) await introOver();
     if (opening !== run) return;
     context ??= window.AudioContext && new AudioContext();
-    const { playOpening } = await import('./opening.js');
+    const { playOpening } = await import('./opening.js').finally(() => spark.remove());
     if (opening !== run) return void context?.close();
 
     // download the globe while the film plays, but only build it once the screen is black: building stutters
@@ -186,6 +198,7 @@ async function showOpening(context) {
       // private windows can refuse storage: then it plays again next time
     }
   } catch (err) {
+    spark.remove();
     console.error('Opening failed:', err);
     load().then(() => secretWarsOpen() && globe?.start());
   }

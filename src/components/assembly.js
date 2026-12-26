@@ -313,9 +313,13 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
   let now = 0;
   const speak = (n) => n !== line && onWords?.((line = n));
   let done = false;
+  /** Every second layer of light, each twice as strong. */
+  const bright = layers[0].material.uniforms.strength.value;
+  const ease = (on) => layers.forEach((m) => (m.material.uniforms.strength.value = on ? bright * 1.86 : bright));
   function restore() {
     if (done) return;
     done = true;
+    globe.easy = false;
     globe.film = null;
     speak(0);
     crown.intensity = 0;
@@ -335,6 +339,7 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
     rim.intensity = before.rim;
     core.visible = true;
     core.scale.setScalar(1);
+    ease(false);
     for (const m of layers) m.visible = true;
     pool.material.opacity = 1;
     stars.material.opacity = 1;
@@ -431,7 +436,8 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
     U.weld.value = after < 0 ? 0 : 1 - fade;
     U.front.value = after < 0 ? -1 : smooth(0, 1.15, after) * 1.12 - 0.03 + (after > 1.2 ? 1 : 0);
     U.on.value = after < 0 ? full * full * 0.8 : 1;
-    for (const m of layers) m.visible = full > 0.25;
+    ease(globe.easy);
+    layers.forEach((m, i) => (m.visible = full > 0.25 && !(globe.easy && i % 2)));
     const size =
       after < 0 ? Math.min(coreRadius, 0.012 + 0.3 * smooth(1.2, 3.2, t) + 0.533 * Math.pow(full, 0.8)) : coreRadius;
     // the castle rises
@@ -596,7 +602,7 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
   try {
     await pause();
     draw(3);
-    await renderer.compileAsync?.(scene, camera);
+    await globe.compile(scene);
     for (const t of [3, HIT + 0.6, 0]) {
       if (cancelled()) return (restore(), null);
       draw(t);
@@ -619,33 +625,56 @@ export async function prepareAssembly(globe, { cancelled, onWhite, onWords }) {
       lit = waited;
       const zero = performance.now();
       let last = zero;
-      let slow = 0;
-      let pictures = 0; // drawn before Doomstadt lands
+      let load = 0; // how long a picture takes, evened out, in milliseconds
+      let quickest = 99; // the best this screen has shown, because some only do 30 a second
+      let changed = 0; // when the size of the picture last changed
+      let cut = null; // how it was before the last cut
+      let hopeless = false; // cutting did not help
+      // the smallest picture that still looks right: half of the screen's own pixels
+      const least = Math.min(0.6, Math.max(0.35, 0.5 / Math.min(devicePixelRatio || 1, 1.75)));
+      const sharpness = (q, t) => {
+        globe.quality = q;
+        globe.resize();
+        changed = t;
+      };
       globe.film = {
         apart: true, // some lands are still on their way
         frame() {
           const now = performance.now();
           const t = (now - zero) / 1000;
-          // fewer pixels on machines that can't keep up
-          if (t < HIT) pictures++;
-          slow = t > 1.5 && now - last > 36 ? slow + 1 : Math.max(0, slow - 0.5);
+          // keep it smooth on every machine: fewer pixels first, because they cost the most, then less light and shadow
+          const took = Math.min(120, now - last);
           last = now;
-          if (slow > 14 && globe.quality > 0.5 && t < HIT - 0.3) {
-            globe.quality *= 0.72;
-            globe.struggling = true;
-            globe.resize();
-            slow = 0;
+          load = load ? load + (took - load) * 0.12 : took;
+          if (t > 0.5) quickest = Math.min(quickest, load);
+          const heavy = load > Math.max(22, quickest * 1.25);
+          if (cut && t - changed > 0.6) {
+            // did the last cut help? If not, something else sets the pace (a battery, another window), so give it back
+            if (load > cut.load * 0.9) {
+              sharpness(cut.quality, t);
+              hopeless = globe.easy = true;
+            }
+            cut = null;
+          } else if (t > 1 && t - changed > 0.35 && heavy && !hopeless && !cut) {
+            if (globe.quality > least) {
+              cut = { load, quality: globe.quality };
+              sharpness(Math.max(least, globe.quality * Math.min(0.92, Math.max(0.6, Math.sqrt(18 / load)))), t);
+            } else if (!globe.easy) {
+              globe.easy = globe.struggling = true;
+              changed = t;
+            }
           }
           if (t >= PEAK && !whitened) {
             whitened = true;
             flash(1);
             onWhite();
-            // the castle is the heaviest part: draw it a little softer unless this machine has time to spare
-            globe.quality = pictures / HIT > 100 ? 1 : 0.74;
-            globe.resize();
+            // the castle is by far the heaviest part, so it starts a little softer
+            sharpness(Math.min(globe.quality, globe.comfort ?? 0.74), t);
+            [cut, hopeless] = [null, false];
           }
           flash(t < PEAK ? smooth(PEAK - 0.25, PEAK, t) : 1 - smooth(PEAK + 0.1, PEAK + 0.85, t));
           if (t >= RELEASE) finish();
+          if (whitened && !cut) globe.comfort = globe.quality; // it starts with this the next time
           if (t >= END) restore();
           else draw(t);
           this.apart = t < HIT + 0.6;

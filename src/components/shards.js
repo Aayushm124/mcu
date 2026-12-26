@@ -54,8 +54,8 @@ const FRAGMENT = `precision highp float; varying vec3 at, face, stone, own; unif
   }`;
 
 /** Every corner of every triangle, with the way the triangle faces, so the ground looks broken and not round. */
-async function readShards(response) {
-  const raw = await unzip(new Uint8Array(await response.arrayBuffer()));
+async function readShards(file) {
+  const raw = await unzip(new Uint8Array(file));
   const view = new DataView(raw.buffer, raw.byteOffset);
   let at = 2;
   const lumps = [];
@@ -122,11 +122,11 @@ async function readShards(response) {
 }
 
 /**
- * gl: the opening's own drawing context. link(vertex, fragment, names): makes a program from it.
+ * file: the bytes of shards.bin. gl: the opening's own drawing context. link(vertex, fragment, names): makes a program from it.
  * Returns { show(share), count(), flare(t), settle(t), frame(t, beat, w, h) }.
  */
-export async function createShards(gl, link, response) {
-  const lumps = await readShards(response);
+export async function createShards(gl, link, file) {
+  const lumps = await readShards(file);
   const p = link(VERTEX, FRAGMENT, ['a', 'side', 'tint']);
   const names = ['turn', 'place', 'right', 'up', 'back', 'lens', 'light'];
   const u = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(p, n)]));

@@ -241,6 +241,8 @@ function materials(shared) {
   return { ground, groundShadow, things, thingShadow };
 }
 
+let shapes = null; // made once, for the light globe and the full one
+
 /**
  * Load the lands. uniforms: the shared ones from globe.js (t, beat, on, front, from, rings).
  * Returns { group, lands, ground, pose, glow, look, at }.
@@ -292,6 +294,7 @@ export async function loadWorld(file, uniforms, { shadows }) {
     for (const [name, a] of Object.entries(attributes)) g.setAttribute(name, a);
     g.setIndex(index);
     g.setDrawRange(start * 3, count * 3);
+    g.boundingSphere = l.ball; // or three.js measures every point of the globe again, for each land
     l.mesh = new THREE.Mesh(g, make.ground(l.n));
     l.mesh.customDepthMaterial = make.groundShadow(l.n);
     l.mesh.castShadow = l.mesh.receiveShadow = shadows;
@@ -300,7 +303,8 @@ export async function loadWorld(file, uniforms, { shadows }) {
   }
 
   // ---- things, one mesh for each shape. look() fills it with those on lands that can be seen
-  const [close, far] = [closeShapes(), farShapes()];
+  shapes ??= [closeShapes(), farShapes()];
+  const [close, far] = shapes;
   const kinds = [];
   let from = 0;
   const wall = [];
@@ -372,7 +376,7 @@ export async function loadWorld(file, uniforms, { shadows }) {
     dispose() {
       for (const l of lands)
         if (l.mesh) (l.mesh.geometry.dispose(), l.mesh.material.dispose(), l.mesh.customDepthMaterial.dispose());
-      for (const k of kinds) k.both.forEach((g) => g.dispose());
+      // not the things: they share their shapes with the globe that takes over
       make.things.dispose();
       make.thingShadow.dispose();
     },
@@ -383,6 +387,12 @@ export async function loadWorld(file, uniforms, { shadows }) {
       risen[i] = k;
       if (i === risen.length - 1) castle();
     },
+    /** Everything the graphics card has to be given, piece by piece. */
+    parcels: () => [
+      ...Object.values(attributes),
+      { isIndex: index },
+      ...kinds.map((k) => new THREE.InterleavedBufferAttribute(k.buffer, 3, 0)),
+    ],
     WALL,
     /** Where the Shield stands: directions from the middle of the globe. */
     wall,
