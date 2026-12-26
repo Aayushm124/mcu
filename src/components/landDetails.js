@@ -136,7 +136,8 @@ export function initLandDetails(globe, { go }) {
         const cv = v.cast[i];
         const fKey = d.factions[i];
         return {
-          img: `./images/characters/${cv.img}`,
+          person: i,
+          img: cv.img && `./images/characters/${cv.img}`,
           alt: `${name} — Marvel Comics portrait`,
           title: name,
           badge: `${FACTIONS[fKey]} · ${cv.reality}`,
@@ -149,7 +150,8 @@ export function initLandDetails(globe, { go }) {
         };
       }),
     ];
-    return slides;
+    // somebody we have no right picture of yet has a card on the page, but no slide
+    return slides.filter((s) => s.img);
   }
 
   function renderLightbox() {
@@ -404,11 +406,15 @@ export function initLandDetails(globe, { go }) {
               const also = d.alsoIn[i] || [];
               return `
             <li class="det-char">
-              <button type="button" class="det-char-art" data-zoom="char" data-idx="${i}" aria-label="Inspect portrait of ${esc(name)}">
+${
+  cv.img
+    ? `<button type="button" class="det-char-art" data-zoom="char" data-idx="${i}" aria-label="Inspect portrait of ${esc(name)}">
                 <img src="./images/characters/${cv.img}" alt="${esc(`${name} — Marvel Comics portrait`)}"
                      width="${cv.w}" height="${cv.h}" loading="lazy" style="object-position:${cv.pos}" />
                 <span class="det-char-fallback" hidden>${sign(s)}</span>
-              </button>
+              </button>`
+    : `<span class="det-char-art is-empty">${sign(s)}</span>`
+}
               <div class="det-char-info">
                 <div class="det-char-head">
                   <b>${esc(name)}</b>
@@ -509,12 +515,11 @@ export function initLandDetails(globe, { go }) {
     }
     const zoom = e.target.closest('[data-zoom]');
     if (zoom && open) {
-      const v = LAND_VISUALS[open];
       const kind = zoom.dataset.zoom;
       if (kind === 'hero') return openLightbox(0);
       if (kind === 'origin') return openLightbox(1);
       if (kind === 'gallery') return openLightbox(2 + +zoom.dataset.idx);
-      if (kind === 'char') return openLightbox(2 + v.gallery.length + +zoom.dataset.idx);
+      if (kind === 'char') return openLightbox(buildSlides(open).findIndex((s) => s.person === +zoom.dataset.idx));
     }
   });
 
