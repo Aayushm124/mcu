@@ -1,6 +1,7 @@
 import './styles/main.css';
 
 import { state } from './lib/state.js';
+import { countPage } from './lib/visits.js';
 import { initPosters } from './lib/posters.js';
 import { initAmbient } from './components/ambient.js';
 import { initPile, renderPile } from './components/pile.js';
@@ -42,7 +43,13 @@ initArchive();
 initIntro();
 initPath();
 // the pile lays itself out again when it comes back on screen, so only the filter needs marking
-initSecretWars({ change: (open) => markFilter(!open) });
+initSecretWars({
+  change: (open) => {
+    markFilter(!open);
+    if (open) countPage('/secret-wars');
+  },
+});
+if (document.getElementById('sw').hidden) countPage('/');
 // searching always happens in the reel
 document.getElementById('q').addEventListener('input', closeSecretWars, { capture: true });
 

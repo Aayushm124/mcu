@@ -13,6 +13,7 @@
     "format": "prettier --write \"src/**/*.{js,css}\" index.html"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "animejs": "3.2.2",
     "three": "0.170.0"
   },
