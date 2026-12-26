@@ -183,7 +183,6 @@ export const LANDS = {
     story:
       'Doom put the strangest leftovers of the dead worlds in one place. Arkon, a warrior king, is lost here and only wants to find his way home to Polemachus. To get there he fights through apes under the sea, a crystal warrior and a swamp of Man-Things, while Morgan le Fay sends an army to stop him.',
     from: 'Scraps of forgotten fantasy worlds',
-    picture: 'weirdworld.webp',
     cast: [
       ['Arkon', 'A warrior king looking for his lost home', 'blade'],
       ['Morgan le Fay', 'The sorceress who rules the island', 'star'],

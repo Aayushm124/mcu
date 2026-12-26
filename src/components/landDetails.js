@@ -1,13 +1,14 @@
 import { $, esc } from '../lib/utils.js';
 import { LANDS, NAMES } from '../data/lands.js';
+import { LAND_VISUALS } from '../data/landVisuals.js';
 
 /*
-  "More details" of a land: pictures, the story, who lives there and where to read it.
-  The pictures are photos of our own globe, taken when the page opens (globe.photos), or a painting of ours.
-  No comic art is used: the last part links to the official page of each comic instead.
+  "More details" of a Battleworld land: real comic artwork for the domain and its characters,
+  a visual world guide (terrain, atmosphere, landmarks), expanded character profiles,
+  and official marvel.com reading links.
 */
 
-// simple signs for the character cards, drawn on a 24 x 24 grid
+// Fallback signs if a character portrait ever fails to load, drawn on a 24 x 24 grid
 const SIGNS = {
   crown: 'M3 18h18M4 15 3 6l5 4 4-6 4 6 5-4-1 9z',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 7v10M8 11h8',
@@ -48,25 +49,153 @@ export function initLandDetails(globe, { go }) {
   let open = 0;
   let last = null; // what had the focus before
 
-  const photo = (i, alt) => `<img data-photo="${i}" alt="${esc(alt)}" />`;
-  const html = (n, l) => `
+  // Reusable modal lightbox for full-size inspection of comic land art & character portraits
+  const lightbox = document.createElement('dialog');
+  lightbox.className = 'det-lightbox';
+  lightbox.setAttribute('closedby', 'any');
+  lightbox.setAttribute('aria-labelledby', 'det-lb-title');
+  document.body.appendChild(lightbox);
+
+  // Fallback light-dismiss for browsers without <dialog closedby> support (e.g. Safari)
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    lightbox.addEventListener('click', (event) => {
+      if (event.target !== lightbox) return;
+      const rect = lightbox.getBoundingClientRect();
+      const inside =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!inside) lightbox.close();
+    });
+  }
+
+  function openLightbox({ img, alt, title, badge, lines }) {
+    lightbox.innerHTML = `
+      <div class="det-lb-shell">
+        <button class="det-lb-close" type="button" aria-label="Close artwork preview">✕</button>
+        <div class="det-lb-media">
+          <img src="${esc(img)}" alt="${esc(alt)}" />
+        </div>
+        <div class="det-lb-meta">
+          ${badge ? `<span class="det-lb-badge">${esc(badge)}</span>` : ''}
+          <h3 id="det-lb-title">${esc(title)}</h3>
+          ${lines.map(([label, text]) => (label ? `<p><b>${esc(label)}:</b> ${esc(text)}</p>` : `<p>${esc(text)}</p>`)).join('')}
+        </div>
+      </div>`;
+    lightbox.querySelector('.det-lb-close').addEventListener('click', () => lightbox.close());
+    lightbox.showModal();
+  }
+
+  const html = (n, l, v) => {
+    const heroSrc = `./images/lands/${v.hero.img}`;
+    return `
     <div class="det-bar"><button data-close>← Back to the globe</button>
       <span><button data-step="-1" aria-label="Previous land with a story">←</button><button data-step="1" aria-label="Next land with a story">→</button></span></div>
-    <header class="det-hero">${photo(0, `${l.name} from above, on our 3D globe`)}
-      <div><p>Land ${n} of 41</p><h2 tabindex="-1">${esc(NAMES[n])}</h2><p class="det-line">${esc(l.line)}</p></div></header>
+    <header class="det-hero">
+      <img src="${heroSrc}" alt="${esc(`${l.name} — comic art from ${v.hero.source}`)}"
+           width="${v.hero.w}" height="${v.hero.h}" fetchpriority="high"
+           style="object-position:${v.hero.pos}" />
+      <button type="button" class="det-hero-zoom" data-zoom="hero" aria-label="Inspect full comic art of ${esc(l.name)}">
+        <span>${esc(v.hero.source)}</span> ↗
+      </button>
+      <div><p>Land ${n} of 41 · Battleworld</p><h2 tabindex="-1">${esc(NAMES[n])}</h2><p class="det-line">${esc(l.line)}</p></div>
+    </header>
     <div class="det-body">
       <section class="det-story">
-        <div><p>${esc(l.story)}</p>
-          ${l.secret ? `<button class="land-secret" data-secret><span>Show the spoiler</span><em>${esc(l.secret)}</em></button>` : ''}</div>
-        <dl><dt>Ruled by</dt><dd>${esc(l.ruler)}</dd><dt>Made from</dt><dd>${esc(l.from)}</dd><dt>Number on the map</dt><dd>${n}</dd></dl>
+        <div>
+          <p>${esc(l.story)}</p>
+          ${l.secret ? `<button class="land-secret" data-secret><span>Show the spoiler</span><em>${esc(l.secret)}</em></button>` : ''}
+        </div>
+        <dl>
+          <dt>Ruled by</dt><dd>${esc(l.ruler)}</dd>
+          <dt>Made from</dt><dd>${esc(l.from)}</dd>
+          <dt>Terrain</dt><dd>${esc(v.terrain)}</dd>
+          <dt>Atmosphere</dt><dd>${esc(v.atmosphere)}</dd>
+          <dt>Map sector</dt><dd>Land ${n} of 41</dd>
+        </dl>
       </section>
-      <section><h3>Look around</h3>
-        <div class="det-photos ${l.picture ? 'painted' : ''}">
-          ${l.picture ? `<img src="./images/lands/${l.picture}" alt="Our painting of ${esc(l.name)}" loading="lazy" />` : ''}
-          ${photo(1, `${l.name} up close`)}${photo(2, `${l.name} from the ground`)}</div></section>
-      <section><h3>Who you meet here</h3>
-        <ul class="det-cast">${l.cast.map(([a, b, s]) => `<li>${sign(s)}<div><b>${esc(a)}</b><span>${esc(b)}</span></div></li>`).join('')}</ul></section>
-      <section><h3>See the real comic art</h3>
+
+      <section class="det-visual">
+        <div class="det-sec-head">
+          <h3>What it looks like</h3>
+          <p class="det-scene">${esc(v.scene)}</p>
+        </div>
+        <ul class="det-landmarks">
+          ${v.landmarks
+            .map(
+              ([place, desc]) => `
+            <li>
+              <span class="det-pin" aria-hidden="true">◆</span>
+              <div><b>${esc(place)}</b><p>${esc(desc)}</p></div>
+            </li>`,
+            )
+            .join('')}
+        </ul>
+      </section>
+
+      <section>
+        <div class="det-sec-head">
+          <h3>Inside the comics</h3>
+          <p class="det-sub">Original Marvel comic artwork from this domain. Click any panel or cover to inspect full-size.</p>
+        </div>
+        <div class="det-gallery">
+          ${v.gallery
+            .map((g, i) => {
+              const portrait = g.w / g.h < 0.92;
+              return `
+            <figure class="det-card ${portrait ? 'is-cover' : 'is-panel'}">
+              <button type="button" class="det-card-btn" data-zoom="gallery" data-idx="${i}" aria-label="View full art: ${esc(g.title)}">
+                <div class="det-frame">
+                  <img src="./images/lands/${g.img}" alt="${esc(`${g.title} — ${g.source}`)}"
+                       width="${g.w}" height="${g.h}" loading="lazy" />
+                  <span class="det-zoom-pill" aria-hidden="true">Inspect ↗</span>
+                </div>
+              </button>
+              <figcaption>
+                <div class="det-cap-top"><b>${esc(g.title)}</b><span>${esc(g.source)}</span></div>
+                <p>${esc(g.caption)}</p>
+              </figcaption>
+            </figure>`;
+            })
+            .join('')}
+        </div>
+      </section>
+
+      <section>
+        <div class="det-sec-head">
+          <h3>Who you meet here</h3>
+          <p class="det-sub">Comic portraits, visual appearance, and powers of the key figures in ${esc(NAMES[n])}. Click a portrait for a closer look.</p>
+        </div>
+        <ul class="det-cast">
+          ${l.cast
+            .map(([name, role, s], i) => {
+              const cv = v.cast[i];
+              return `
+            <li class="det-char">
+              <button type="button" class="det-char-art" data-zoom="char" data-idx="${i}" aria-label="Inspect portrait of ${esc(name)}">
+                <img src="./images/characters/${cv.img}" alt="${esc(`${name} — Marvel Comics portrait`)}"
+                     width="${cv.w}" height="${cv.h}" loading="lazy" style="object-position:${cv.pos}" />
+                <span class="det-char-fallback" hidden>${sign(s)}</span>
+              </button>
+              <div class="det-char-info">
+                <div class="det-char-head">
+                  <b>${esc(name)}</b>
+                  <span class="det-reality">${esc(cv.reality)}</span>
+                </div>
+                <p class="det-char-role">${esc(role)}</p>
+                <dl class="det-char-specs">
+                  <div><dt>Look</dt><dd>${esc(cv.look)}</dd></div>
+                  <div><dt>Powers</dt><dd>${esc(cv.powers)}</dd></div>
+                </dl>
+              </div>
+            </li>`;
+            })
+            .join('')}
+        </ul>
+      </section>
+
+      <section><h3>Read the official comics</h3>
         ${l.comics
           .map(([a, b, url]) => {
             const text = `<b>${esc(a)} <i>(2015)</i></b><span>By ${esc(makers(b))}</span>`;
@@ -74,28 +203,34 @@ export function initLandDetails(globe, { go }) {
           })
           .join('')}</section>
     </div>`;
+  };
 
-  async function show(n) {
+  function show(n) {
     const l = LANDS[n];
-    if (!l) return;
+    const v = LAND_VISUALS[n];
+    if (!l || !v) return;
     if (!open) last = document.activeElement;
     open = n;
-    page.innerHTML = html(n, l);
+    page.innerHTML = html(n, l, v);
     page.hidden = false;
     page.scrollTop = 0;
     stage.classList.add('detailed');
+    globe.pause?.();
     page.querySelector('h2').focus({ preventScroll: true });
-    // the page covers the globe now, so the globe can hold still for its photos
-    await new Promise((r) => setTimeout(r, 60));
-    const taken = await globe.photos(n);
-    if (open !== n) return;
-    page.querySelectorAll('[data-photo]').forEach((img) => {
-      img.src = taken[+img.dataset.photo];
-      img.classList.add('taken');
+
+    // Attach graceful fallback if any portrait ever fails to load
+    page.querySelectorAll('.det-char-art img').forEach((img) => {
+      img.addEventListener('error', () => {
+        img.hidden = true;
+        const fb = img.nextElementSibling;
+        if (fb) fb.hidden = false;
+      });
     });
   }
+
   function close() {
     if (!open) return;
+    if (lightbox.open) lightbox.close();
     open = 0;
     page.hidden = true;
     page.innerHTML = '';
@@ -103,6 +238,7 @@ export function initLandDetails(globe, { go }) {
     globe.photosDone();
     last?.focus?.({ preventScroll: true });
   }
+
   const told = Object.keys(LANDS).map(Number);
   page.addEventListener('click', (e) => {
     if (e.target.closest('[data-close]')) return close();
@@ -112,10 +248,62 @@ export function initLandDetails(globe, { go }) {
       go(n);
       return show(n);
     }
-    e.target.closest('[data-secret]')?.classList.add('open');
+    const secret = e.target.closest('[data-secret]');
+    if (secret) {
+      secret.classList.add('open');
+      return;
+    }
+    const zoom = e.target.closest('[data-zoom]');
+    if (zoom && open) {
+      const l = LANDS[open];
+      const v = LAND_VISUALS[open];
+      const kind = zoom.dataset.zoom;
+      if (kind === 'hero') {
+        openLightbox({
+          img: `./images/lands/${v.hero.img}`,
+          alt: `${l.name} — ${v.hero.source}`,
+          title: NAMES[open],
+          badge: v.hero.source,
+          lines: [
+            ['', v.scene],
+            ['Terrain', v.terrain],
+            ['Atmosphere', v.atmosphere],
+          ],
+        });
+      } else if (kind === 'gallery') {
+        const g = v.gallery[+zoom.dataset.idx];
+        if (g) {
+          openLightbox({
+            img: `./images/lands/${g.img}`,
+            alt: `${g.title} — ${g.source}`,
+            title: g.title,
+            badge: g.source,
+            lines: [['', g.caption]],
+          });
+        }
+      } else if (kind === 'char') {
+        const i = +zoom.dataset.idx;
+        const c = l.cast[i];
+        const cv = v.cast[i];
+        if (c && cv) {
+          openLightbox({
+            img: `./images/characters/${cv.img}`,
+            alt: `${c[0]} — Marvel Comics portrait`,
+            title: c[0],
+            badge: `${cv.reality} · ${NAMES[open]}`,
+            lines: [
+              ['Role', c[1]],
+              ['Look', cv.look],
+              ['Powers', cv.powers],
+            ],
+          });
+        }
+      }
+    }
   });
+
   addEventListener('keydown', (e) => {
-    if (!open || e.key !== 'Escape') return;
+    if (!open || e.key !== 'Escape' || lightbox.open) return;
     e.stopImmediatePropagation();
     close();
   });
