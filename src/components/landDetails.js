@@ -1,11 +1,17 @@
 import { $, esc } from '../lib/utils.js';
 import { LANDS, NAMES } from '../data/lands.js';
 import { LAND_VISUALS } from '../data/landVisuals.js';
+import { LAND_DOSSIERS, FACTIONS, RELATION_KINDS } from '../data/landDossiers.js';
 
 /*
-  "More details" of a Battleworld land: real comic artwork for the domain and its characters,
-  a visual world guide (terrain, atmosphere, landmarks), expanded character profiles,
-  and official marvel.com reading links.
+  "More details" of a Battleworld land:
+  - Real comic artwork for the domain and its characters
+  - Tactical dossier: Doom's Law / Local Rules & Survival / Threat Rating meters
+  - Origin World vs. Battleworld comparison
+  - Border tensions, rivalries, wars and alliances (clickable cross-domain jumps)
+  - Visual world guide (terrain, atmosphere, landmarks) & Inside the comics gallery
+  - Character portrait dossiers with Role / Faction badges and "Also appears in…" cross-links
+  - Swipeable / keyboard-navigable full-size lightbox gallery across all domain art & portraits
 */
 
 // Fallback signs if a character portrait ever fails to load, drawn on a 24 x 24 grid
@@ -43,18 +49,40 @@ const sign = (name) =>
 
 const makers = (s) => s.replace(/, ([^,]*)$/, ' and $1');
 
+const dangerTier = (v) =>
+  v >= 90
+    ? ['Lethal', 'high']
+    : v >= 75
+      ? ['Extreme', 'high']
+      : v >= 55
+        ? ['High', 'mid']
+        : v >= 35
+          ? ['Moderate', 'low']
+          : ['Low', 'safe'];
+
+const magicTechLabel = (v) =>
+  v <= 20 ? 'Pure Magic' : v <= 40 ? 'Mystic-Leaning' : v <= 60 ? 'Balanced' : v <= 80 ? 'Tech-Leaning' : 'Pure Tech';
+
+const loyaltyLabel = (v) =>
+  v >= 85 ? 'Devoted' : v >= 60 ? 'Loyal' : v >= 40 ? 'Uneasy' : v >= 15 ? 'Rebellious' : 'Quarantined';
+
 export function initLandDetails(globe, { go }) {
   const page = $('sw-details');
   const stage = $('sw');
   let open = 0;
   let last = null; // what had the focus before
 
-  // Reusable modal lightbox for full-size inspection of comic land art & character portraits
+  // Swipeable & keyboard-navigable modal lightbox across all artwork & character portraits of the open land
   const lightbox = document.createElement('dialog');
   lightbox.className = 'det-lightbox';
   lightbox.setAttribute('closedby', 'any');
   lightbox.setAttribute('aria-labelledby', 'det-lb-title');
   document.body.appendChild(lightbox);
+
+  let lbSlides = [];
+  let lbIndex = 0;
+  let touchStartX = null;
+  let touchStartY = null;
 
   // Fallback light-dismiss for browsers without <dialog closedby> support (e.g. Safari)
   if (!('closedBy' in HTMLDialogElement.prototype)) {
@@ -70,25 +98,120 @@ export function initLandDetails(globe, { go }) {
     });
   }
 
-  function openLightbox({ img, alt, title, badge, lines }) {
-    lightbox.innerHTML = `
-      <div class="det-lb-shell">
-        <button class="det-lb-close" type="button" aria-label="Close artwork preview">✕</button>
-        <div class="det-lb-media">
-          <img src="${esc(img)}" alt="${esc(alt)}" />
-        </div>
-        <div class="det-lb-meta">
-          ${badge ? `<span class="det-lb-badge">${esc(badge)}</span>` : ''}
-          <h3 id="det-lb-title">${esc(title)}</h3>
-          ${lines.map(([label, text]) => (label ? `<p><b>${esc(label)}:</b> ${esc(text)}</p>` : `<p>${esc(text)}</p>`)).join('')}
-        </div>
-      </div>`;
-    lightbox.querySelector('.det-lb-close').addEventListener('click', () => lightbox.close());
-    lightbox.showModal();
+  function buildSlides(n) {
+    const l = LANDS[n];
+    const v = LAND_VISUALS[n];
+    const d = LAND_DOSSIERS[n];
+    const slides = [
+      {
+        img: `./images/lands/${v.hero.img}`,
+        alt: `${l.name} — ${v.hero.source}`,
+        title: NAMES[n],
+        badge: v.hero.source,
+        lines: [
+          ['', v.scene],
+          ['Terrain', v.terrain],
+          ['Atmosphere', v.atmosphere],
+        ],
+      },
+      ...v.gallery.map((g) => ({
+        img: `./images/lands/${g.img}`,
+        alt: `${g.title} — ${g.source}`,
+        title: g.title,
+        badge: g.source,
+        lines: [['', g.caption]],
+      })),
+      ...l.cast.map(([name, role], i) => {
+        const cv = v.cast[i];
+        const fKey = d.factions[i];
+        return {
+          img: `./images/characters/${cv.img}`,
+          alt: `${name} — Marvel Comics portrait`,
+          title: name,
+          badge: `${FACTIONS[fKey]} · ${cv.reality}`,
+          faction: fKey,
+          lines: [
+            ['Role', role],
+            ['Look', cv.look],
+            ['Powers', cv.powers],
+          ],
+        };
+      }),
+    ];
+    return slides;
   }
 
-  const html = (n, l, v) => {
+  function renderLightbox() {
+    const item = lbSlides[lbIndex];
+    if (!item) return;
+    lightbox.innerHTML = `
+      <div class="det-lb-shell">
+        <button class="det-lb-close" type="button" data-lb-close aria-label="Close artwork preview">✕</button>
+        <div class="det-lb-media">
+          <button class="det-lb-nav prev" type="button" data-lb-step="-1" aria-label="Previous artwork">←</button>
+          <img src="${esc(item.img)}" alt="${esc(item.alt)}" />
+          <button class="det-lb-nav next" type="button" data-lb-step="1" aria-label="Next artwork">→</button>
+          <span class="det-lb-count">${lbIndex + 1} / ${lbSlides.length}</span>
+        </div>
+        <div class="det-lb-meta">
+          ${item.badge ? `<span class="det-lb-badge${item.faction ? ` is-${item.faction}` : ''}">${esc(item.badge)}</span>` : ''}
+          <h3 id="det-lb-title">${esc(item.title)}</h3>
+          ${item.lines.map(([label, text]) => (label ? `<p><b>${esc(label)}:</b> ${esc(text)}</p>` : `<p>${esc(text)}</p>`)).join('')}
+          <p class="det-lb-hint">Swipe or use ← / → keys to flip through ${esc(NAMES[open])}.</p>
+        </div>
+      </div>`;
+  }
+
+  function openLightbox(index) {
+    if (!open) return;
+    lbSlides = buildSlides(open);
+    lbIndex = ((index % lbSlides.length) + lbSlides.length) % lbSlides.length;
+    renderLightbox();
+    if (!lightbox.open) lightbox.showModal();
+  }
+
+  function stepLightbox(dir) {
+    if (!lightbox.open || !lbSlides.length) return;
+    lbIndex = (lbIndex + dir + lbSlides.length) % lbSlides.length;
+    renderLightbox();
+  }
+
+  lightbox.addEventListener('click', (e) => {
+    if (e.target.closest('[data-lb-close]')) return lightbox.close();
+    const step = e.target.closest('[data-lb-step]');
+    if (step) stepLightbox(+step.dataset.lbStep);
+  });
+
+  lightbox.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    },
+    { passive: true },
+  );
+
+  lightbox.addEventListener(
+    'touchend',
+    (e) => {
+      if (touchStartX === null || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      touchStartX = touchStartY = null;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        stepLightbox(dx < 0 ? 1 : -1);
+      }
+    },
+    { passive: true },
+  );
+
+  const html = (n, l, v, d) => {
     const heroSrc = `./images/lands/${v.hero.img}`;
+    const [dLabel, dTone] = dangerTier(d.ratings.danger);
+    const mtLabel = magicTechLabel(d.ratings.magicTech);
+    const lLabel = loyaltyLabel(d.ratings.loyalty);
+
     return `
     <div class="det-bar"><button data-close>← Back to the globe</button>
       <span><button data-step="-1" aria-label="Previous land with a story">←</button><button data-step="1" aria-label="Next land with a story">→</button></span></div>
@@ -116,6 +239,53 @@ export function initLandDetails(globe, { go }) {
         </dl>
       </section>
 
+      <section class="det-dossier">
+        <div class="det-rules-box">
+          <h3>Doom’s Law &amp; local rules</h3>
+          <ul class="det-rules">
+            ${d.rules.map((r) => `<li><span class="det-rule-dot" aria-hidden="true">▸</span><span>${esc(r)}</span></li>`).join('')}
+          </ul>
+        </div>
+        <div class="det-meters-box">
+          <h3>Survival &amp; threat rating</h3>
+          <div class="det-meter">
+            <div class="det-meter-top"><span>Danger level</span><b class="tone-${dTone}">${dLabel} · ${d.ratings.danger}/100</b></div>
+            <div class="det-bar-track" role="img" aria-label="Danger level ${d.ratings.danger} out of 100 (${dLabel})">
+              <div class="det-bar-fill tone-${dTone}" style="width:${d.ratings.danger}%"></div>
+            </div>
+          </div>
+          <div class="det-meter">
+            <div class="det-meter-top"><span>Magic vs. Tech</span><b>${mtLabel}</b></div>
+            <div class="det-spectrum-track" role="img" aria-label="Magic versus Tech balance: ${mtLabel}">
+              <span class="det-spectrum-pin" style="left:${d.ratings.magicTech}%"></span>
+            </div>
+            <div class="det-spectrum-ends"><span>Magic</span><span>Tech</span></div>
+          </div>
+          <div class="det-meter">
+            <div class="det-meter-top"><span>Loyalty to Doom</span><b>${lLabel} · ${d.ratings.loyalty}%</b></div>
+            <div class="det-bar-track" role="img" aria-label="Loyalty to Doom ${d.ratings.loyalty} percent (${lLabel})">
+              <div class="det-bar-fill tone-gold" style="width:${d.ratings.loyalty}%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="det-compare-sec">
+        <div class="det-sec-head">
+          <h3>Origin world vs. Battleworld</h3>
+        </div>
+        <div class="det-compare">
+          <div class="det-cmp-col origin">
+            <span class="det-cmp-tag">Original comics · ${esc(d.compare.originTitle)}</span>
+            <p>${esc(d.compare.origin)}</p>
+          </div>
+          <div class="det-cmp-col twist">
+            <span class="det-cmp-tag">How Doom twisted it</span>
+            <p>${esc(d.compare.twist)}</p>
+          </div>
+        </div>
+      </section>
+
       <section class="det-visual">
         <div class="det-sec-head">
           <h3>What it looks like</h3>
@@ -136,8 +306,32 @@ export function initLandDetails(globe, { go }) {
 
       <section>
         <div class="det-sec-head">
+          <h3>Border tensions &amp; alliances</h3>
+          <p class="det-sub">Rivalries, wars, and routes connecting ${esc(NAMES[n])} to other Battleworld domains. Click any land to jump there.</p>
+        </div>
+        <ul class="det-relations">
+          ${d.relations
+            .map(
+              (rel) => `
+            <li class="det-rel kind-${rel.kind}">
+              <button type="button" class="det-rel-btn" data-jump="${rel.land}">
+                <div class="det-rel-top">
+                  <span class="det-rel-badge kind-${rel.kind}">${esc(RELATION_KINDS[rel.kind])}</span>
+                  <span class="det-rel-go">Land ${rel.land} →</span>
+                </div>
+                <b>${esc(NAMES[rel.land])}</b>
+                <p>${esc(rel.note)}</p>
+              </button>
+            </li>`,
+            )
+            .join('')}
+        </ul>
+      </section>
+
+      <section>
+        <div class="det-sec-head">
           <h3>Inside the comics</h3>
-          <p class="det-sub">Original Marvel comic artwork from this domain. Click any panel or cover to inspect full-size.</p>
+          <p class="det-sub">Original Marvel comic artwork from this domain. Click any panel or cover to open the swipeable gallery.</p>
         </div>
         <div class="det-gallery">
           ${v.gallery
@@ -165,12 +359,14 @@ export function initLandDetails(globe, { go }) {
       <section>
         <div class="det-sec-head">
           <h3>Who you meet here</h3>
-          <p class="det-sub">Comic portraits, visual appearance, and powers of the key figures in ${esc(NAMES[n])}. Click a portrait for a closer look.</p>
+          <p class="det-sub">Comic portraits, faction roles, appearance, powers, and variant cross-links in ${esc(NAMES[n])}. Click any portrait to open the gallery.</p>
         </div>
         <ul class="det-cast">
           ${l.cast
             .map(([name, role, s], i) => {
               const cv = v.cast[i];
+              const fKey = d.factions[i];
+              const also = d.alsoIn[i] || [];
               return `
             <li class="det-char">
               <button type="button" class="det-char-art" data-zoom="char" data-idx="${i}" aria-label="Inspect portrait of ${esc(name)}">
@@ -181,13 +377,26 @@ export function initLandDetails(globe, { go }) {
               <div class="det-char-info">
                 <div class="det-char-head">
                   <b>${esc(name)}</b>
-                  <span class="det-reality">${esc(cv.reality)}</span>
+                  <span class="det-char-tags">
+                    <span class="det-faction is-${fKey}">${esc(FACTIONS[fKey])}</span>
+                    <span class="det-reality">${esc(cv.reality)}</span>
+                  </span>
                 </div>
                 <p class="det-char-role">${esc(role)}</p>
                 <dl class="det-char-specs">
                   <div><dt>Look</dt><dd>${esc(cv.look)}</dd></div>
                   <div><dt>Powers</dt><dd>${esc(cv.powers)}</dd></div>
                 </dl>
+                ${
+                  also.length
+                    ? `<div class="det-also"><span>Also appears in</span>${also
+                        .map(
+                          ([landId, variant]) =>
+                            `<button type="button" class="det-also-chip" data-jump="${landId}" title="Jump to ${esc(NAMES[landId])} (${esc(variant)})">${esc(NAMES[landId])} ↗</button>`,
+                        )
+                        .join('')}</div>`
+                    : ''
+                }
               </div>
             </li>`;
             })
@@ -208,10 +417,12 @@ export function initLandDetails(globe, { go }) {
   function show(n) {
     const l = LANDS[n];
     const v = LAND_VISUALS[n];
-    if (!l || !v) return;
+    const d = LAND_DOSSIERS[n];
+    if (!l || !v || !d) return;
+    if (lightbox.open) lightbox.close();
     if (!open) last = document.activeElement;
     open = n;
-    page.innerHTML = html(n, l, v);
+    page.innerHTML = html(n, l, v, d);
     page.hidden = false;
     page.scrollTop = 0;
     stage.classList.add('detailed');
@@ -248,6 +459,14 @@ export function initLandDetails(globe, { go }) {
       go(n);
       return show(n);
     }
+    const jump = e.target.closest('[data-jump]');
+    if (jump) {
+      const targetLand = +jump.dataset.jump;
+      if (LANDS[targetLand]) {
+        go(targetLand);
+        return show(targetLand);
+      }
+    }
     const secret = e.target.closest('[data-secret]');
     if (secret) {
       secret.classList.add('open');
@@ -255,55 +474,27 @@ export function initLandDetails(globe, { go }) {
     }
     const zoom = e.target.closest('[data-zoom]');
     if (zoom && open) {
-      const l = LANDS[open];
       const v = LAND_VISUALS[open];
       const kind = zoom.dataset.zoom;
-      if (kind === 'hero') {
-        openLightbox({
-          img: `./images/lands/${v.hero.img}`,
-          alt: `${l.name} — ${v.hero.source}`,
-          title: NAMES[open],
-          badge: v.hero.source,
-          lines: [
-            ['', v.scene],
-            ['Terrain', v.terrain],
-            ['Atmosphere', v.atmosphere],
-          ],
-        });
-      } else if (kind === 'gallery') {
-        const g = v.gallery[+zoom.dataset.idx];
-        if (g) {
-          openLightbox({
-            img: `./images/lands/${g.img}`,
-            alt: `${g.title} — ${g.source}`,
-            title: g.title,
-            badge: g.source,
-            lines: [['', g.caption]],
-          });
-        }
-      } else if (kind === 'char') {
-        const i = +zoom.dataset.idx;
-        const c = l.cast[i];
-        const cv = v.cast[i];
-        if (c && cv) {
-          openLightbox({
-            img: `./images/characters/${cv.img}`,
-            alt: `${c[0]} — Marvel Comics portrait`,
-            title: c[0],
-            badge: `${cv.reality} · ${NAMES[open]}`,
-            lines: [
-              ['Role', c[1]],
-              ['Look', cv.look],
-              ['Powers', cv.powers],
-            ],
-          });
-        }
-      }
+      if (kind === 'hero') return openLightbox(0);
+      if (kind === 'gallery') return openLightbox(1 + +zoom.dataset.idx);
+      if (kind === 'char') return openLightbox(1 + v.gallery.length + +zoom.dataset.idx);
     }
   });
 
   addEventListener('keydown', (e) => {
-    if (!open || e.key !== 'Escape' || lightbox.open) return;
+    if (!open) return;
+    if (lightbox.open) {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepLightbox(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepLightbox(1);
+      }
+      return;
+    }
+    if (e.key !== 'Escape') return;
     e.stopImmediatePropagation();
     close();
   });
