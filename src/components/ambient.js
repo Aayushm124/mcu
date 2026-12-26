@@ -1,9 +1,9 @@
 import anime from 'animejs/lib/anime.es.js';
-import { calm } from '../lib/utils.js';
+import { calm, mobile } from '../lib/utils.js';
 
 /** Slowly sway the two background spotlight beams. */
 export function initAmbient() {
-  if (calm) return;
+  if (calm || mobile) return;
   document.querySelectorAll('.beam').forEach((beam, k) =>
     anime({
       targets: beam,

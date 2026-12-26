@@ -242,6 +242,14 @@
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
   overflow: hidden;
 }
+@media (max-width: 760px), (pointer: coarse) {
+  .tl-panel {
+    background:
+      radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--pc) 20%, transparent), transparent 60%),
+      rgba(10, 8, 13, 0.96);
+    backdrop-filter: none;
+  }
+}
 .tl-panel[hidden] {
   display: none;
 }

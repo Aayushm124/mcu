@@ -1,4 +1,4 @@
-import { $, calm } from '../lib/utils.js';
+import { $, calm, handheld } from '../lib/utils.js';
 import { initLands } from './lands.js';
 import { initSecretWarsTab } from './swTab.js';
 
@@ -10,7 +10,7 @@ import { initSecretWarsTab } from './swTab.js';
 
 const HASH = '#secret-wars';
 const SEEN = 'sw-opening-seen';
-const phone = Math.min(innerWidth, innerHeight) <= 600;
+const phone = handheld;
 // everyone starts with the light globe: coarser ground, half the trees. The full one follows on computers, see sharpen()
 /* global __GLOBE_BYTES__ */ // from vite.config.js
 const LIGHT = { url: './models/battleworld-light.bin', bytes: __GLOBE_BYTES__[0] };

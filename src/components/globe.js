@@ -5,7 +5,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { loadWorld } from './globeWorld.js';
-import { calm } from '../lib/utils.js';
+import { calm, handheld } from '../lib/utils.js';
 
 /*
   The Secret Wars globe: the lands (globeWorld.js), and what holds them together.
@@ -195,8 +195,8 @@ function backlight() {
  */
 export async function createGlobe({ stage, canvas, file }) {
   const phone = () => stage.clientWidth <= 760;
-  const light = Math.min(innerWidth, innerHeight) <= 600; // fewer layers and pixels on phones
-  const maxRatio = light ? 1.5 : 1.75;
+  const light = handheld; // lighter shaders, geometry and pixels on phones/tablets
+  const maxRatio = light ? 1 : 1.75;
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -205,7 +205,7 @@ export async function createGlobe({ stage, canvas, file }) {
   });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !light;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false; // only when something moved, see draw()
 
@@ -222,7 +222,7 @@ export async function createGlobe({ stage, canvas, file }) {
 
   // haze on the horizon, only seen from close by, so dark towers stand out against the sky
   const haze = new THREE.Mesh(
-    new THREE.SphereGeometry(1.42, 96, 64),
+    new THREE.SphereGeometry(1.42, light ? 40 : 96, light ? 28 : 64),
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -247,28 +247,28 @@ export async function createGlobe({ stage, canvas, file }) {
   const rim = new THREE.DirectionalLight('#3fd08c', 2.1);
   const fill = new THREE.DirectionalLight('#7fa8d8', 0.55);
   scene.add(key, key.target, rim, fill);
-  key.castShadow = true;
-  key.shadow.mapSize.setScalar(light ? 1024 : 2048);
+  key.castShadow = !light;
+  key.shadow.mapSize.setScalar(light ? 512 : 2048);
   key.shadow.camera.near = 0.5;
   key.shadow.camera.far = 8;
   key.shadow.bias = -0.0008;
   key.shadow.normalBias = 0.004;
 
   const shared = { t: time, beat, on, front, from, rings };
-  let world = await loadWorld(file, shared, { shadows: true });
+  let world = await loadWorld(file, shared, { shadows: !light });
   scene.add(world.group);
   let cracks = findCracks(renderer, world);
 
   const energy = new THREE.Group();
-  const core = new THREE.Mesh(new THREE.SphereGeometry(CORE, 96, 64), energyMaterial());
+  const core = new THREE.Mesh(new THREE.SphereGeometry(CORE, light ? 48 : 96, light ? 32 : 64), energyMaterial());
   core.renderOrder = 1; // after the lands, so what they hide costs nothing
   energy.add(core);
   const layers = [];
-  const layerCount = light ? 8 : 13;
+  const layerCount = light ? 4 : 13;
   for (let i = 0; i < layerCount; i++) {
     const f = i / (layerCount - 1);
     const m = new THREE.Mesh(
-      new THREE.SphereGeometry(0.875 + f * 0.27, 72, 48),
+      new THREE.SphereGeometry(0.875 + f * 0.27, light ? 40 : 72, light ? 28 : 48),
       rayMaterial(cracks.texture, f, 20 / layerCount),
     );
     m.renderOrder = i + 3;
@@ -286,11 +286,11 @@ export async function createGlobe({ stage, canvas, file }) {
     renderer,
     new THREE.WebGLRenderTarget(1, 1, {
       type: THREE.HalfFloatType,
-      samples: 4,
+      samples: light ? 0 : 4,
     }),
   );
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.5, 0.8);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(light ? 128 : 256, light ? 128 : 256), 0.34, 0.5, 0.8);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -493,14 +493,15 @@ export async function createGlobe({ stage, canvas, file }) {
     last.zoom = zoom;
     if (stale && --stale === 0) renderer.shadowMap.needsUpdate = true;
     if (changed) renderer.shadowMap.needsUpdate = true;
-    composer.render(dt);
+    if (light) renderer.render(scene, camera);
+    else composer.render(dt);
   }
   // fewer pixels on machines that can't keep up
   let slow = 0;
   function pace(ms) {
     if (parts.film || document.hidden || ms > 400) return;
     slow = ms > 27 ? slow + 1 : Math.max(0, slow - 1);
-    if (slow < 45 || parts.quality < 0.6) return;
+    if (slow < (light ? 20 : 45) || parts.quality < 0.6) return;
     parts.quality *= 0.82;
     struggling = true;
     slow = 0;
@@ -630,6 +631,9 @@ export async function createGlobe({ stage, canvas, file }) {
       }
       parts.quality = quality;
       return out;
+    },
+    pause() {
+      resting = true;
     },
     photosDone() {
       resting = false;
