@@ -1,3 +1,4 @@
+import { stoneKeys, LEFT, RIGHT, CROSS } from './stoneKeys.js';
 import { $, esc } from '../lib/utils.js';
 import { LANDS, NAMES } from '../data/lands.js';
 import { LAND_VISUALS } from '../data/landVisuals.js';
@@ -154,16 +155,26 @@ export function initLandDetails(globe, { go }) {
     return slides.filter((s) => s.img);
   }
 
+  // made once, and put back into every picture
+  const key = (html, label, data) => ({ w: 54, html, label, data });
+  const viewer = [
+    stoneKeys(46, [key(LEFT, 'Previous artwork', { lbStep: -1 })], 'det-lb-nav is-prev'),
+    stoneKeys(46, [key(RIGHT, 'Next artwork', { lbStep: 1 })], 'det-lb-nav is-next'),
+  ];
+  const shut = stoneKeys(42, [{ ...key(CROSS, 'Close artwork preview', { lbClose: '' }), w: 48 }], 'det-lb-close');
+  const steps = stoneKeys(46, [
+    { ...key(LEFT, 'Previous land', { step: -1 }), w: 58 },
+    { ...key(RIGHT, 'Next land', { step: 1 }), w: 58 },
+  ]);
+
   function renderLightbox() {
+    const held = lightbox.contains(document.activeElement) && document.activeElement;
     const item = lbSlides[lbIndex];
     if (!item) return;
     lightbox.innerHTML = `
       <div class="det-lb-shell">
-        <button class="det-lb-close" type="button" data-lb-close aria-label="Close artwork preview">✕</button>
         <div class="det-lb-media">
-          <button class="det-lb-nav prev" type="button" data-lb-step="-1" aria-label="Previous artwork">←</button>
           <img src="${esc(item.img)}" alt="${esc(item.alt)}" />
-          <button class="det-lb-nav next" type="button" data-lb-step="1" aria-label="Next artwork">→</button>
           <span class="det-lb-count">${lbIndex + 1} / ${lbSlides.length}</span>
         </div>
         <div class="det-lb-meta">
@@ -173,6 +184,9 @@ export function initLandDetails(globe, { go }) {
           <p class="det-lb-hint">Swipe or use ← / → keys to flip through ${esc(NAMES[open])}.</p>
         </div>
       </div>`;
+    lightbox.querySelector('.det-lb-shell').prepend(shut);
+    lightbox.querySelector('.det-lb-media').append(...viewer);
+    held?.focus?.({ preventScroll: true });
   }
 
   function openLightbox(index) {
@@ -227,7 +241,7 @@ export function initLandDetails(globe, { go }) {
 
     return `
     <div class="det-bar"><button data-close>← Back to the globe</button>
-      <span><button data-step="-1" aria-label="Previous land with a story">←</button><button data-step="1" aria-label="Next land with a story">→</button></span></div>
+      </div>
     <header class="det-hero">
       <img src="${heroSrc}" alt="${esc(`${l.name} — comic art from ${v.hero.source}`)}"
            width="${v.hero.w}" height="${v.hero.h}" fetchpriority="high"
@@ -455,6 +469,7 @@ ${
     if (!open) last = document.activeElement;
     open = n;
     page.innerHTML = html(n, l, v, d);
+    page.querySelector('.det-bar').append(steps);
     page.hidden = false;
     page.scrollTop = 0;
     stage.classList.add('detailed');

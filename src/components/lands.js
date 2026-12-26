@@ -2,6 +2,7 @@ import { $, esc } from '../lib/utils.js';
 import { LANDS, NAMES } from '../data/lands.js';
 import { initLandDetails } from './landDetails.js';
 import { initLandMap } from './landMap.js';
+import { stoneKeys, LEFT, RIGHT, CROSS } from './stoneKeys.js';
 
 /* Choosing a land on the globe: a name while pointing at it, a panel once it is picked. */
 export function initLands(globe) {
@@ -11,11 +12,51 @@ export function initLands(globe) {
   let picked = 0;
   const details = initLandDetails(globe, { go: pick });
   const map = initLandMap(globe, { go: pick });
-  const step = (d) => ((picked - 1 + d + 41) % 41) + 1;
+  const step = (d, n = picked) => ((n - 1 + d + 41) % 41) + 1;
+
+  // the slab of stone under the globe: one with names in it, and a small one where there is no room for them
+  const go = (d) => ({ go: d });
+  const back = { label: 'Back to the globe', html: CROSS, data: go(0) };
+  const bars = [
+    stoneKeys(
+      54,
+      [
+        { w: 196, label: 'Previous land', html: `${LEFT}<b></b>`, data: go(-1) },
+        { w: 92, html: '<i></i>' },
+        { w: 196, label: 'Next land', html: `<b></b>${RIGHT}`, data: go(1) },
+        { w: 60, ...back },
+      ],
+      'land-keys is-wide',
+    ),
+    stoneKeys(
+      48,
+      [
+        { w: 60, label: 'Previous land', html: LEFT, data: go(-1) },
+        { w: 60, label: 'Next land', html: RIGHT, data: go(1) },
+        { w: 54, ...back },
+      ],
+      'land-keys is-small',
+    ),
+  ];
+  stage.append(...bars);
+  function sign(n) {
+    for (const bar of bars) {
+      for (const [d, way] of [
+        [-1, 'Previous'],
+        [1, 'Next'],
+      ]) {
+        const key = bar.querySelector(`[data-go="${d}"]`);
+        const name = NAMES[step(d, n)];
+        key.setAttribute('aria-label', `${way} land: ${name}`);
+        if (key.querySelector('b')) key.querySelector('b').textContent = name;
+      }
+      const count = bar.querySelector('i');
+      if (count) count.textContent = `${n} of 41`;
+    }
+  }
 
   const top = (n) => `
-      <div class="land-top"><span>Land ${n} of 41</span>
-        <span class="land-keys"><button data-go="-1" aria-label="Previous land">←</button><button data-go="1" aria-label="Next land">→</button><button data-go="0" aria-label="Back to the globe"><svg viewBox="0 0 24 24" width="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></span></div>
+      <p class="land-top">Land ${n} of 41</p>
       <h2>${esc(NAMES[n])}</h2>`;
   const story = (l) => `
       <p class="land-line">${esc(l.line)}</p>
@@ -39,17 +80,18 @@ export function initLands(globe) {
     panel.classList.remove('shown');
     stage.classList.toggle('picked', !!n);
     if (!n) return;
+    sign(n);
     setTimeout(() => (fill(n), panel.classList.add('shown')), from ? 260 : 420);
   }
   panel.addEventListener('click', (e) => {
-    const go = e.target.closest('[data-go]');
-    if (go) {
-      const d = +go.dataset.go;
-      return pick(d ? step(d) : 0);
-    }
     if (e.target.closest('[data-more]')) details.open(picked);
     e.target.closest('[data-secret]')?.classList.add('open');
   });
+  for (const bar of bars)
+    bar.addEventListener('click', (e) => {
+      const key = e.target.closest('[data-go]');
+      if (key) pick(+key.dataset.go ? step(+key.dataset.go) : 0);
+    });
   const canvas = $('sw-canvas');
   let down = null;
   canvas.addEventListener('pointerdown', (e) => (down = [e.clientX, e.clientY]));
