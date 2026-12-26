@@ -56,6 +56,9 @@ export const initials = (title) =>
 /** True when the visitor asked for reduced motion: skip the intro and animations. */
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** True on phones and coarse-pointer touch devices, where heavy shaders and blurs cause frame drops. */
+export const mobile = Math.min(innerWidth, innerHeight) <= 760 || matchMedia('(pointer: coarse)').matches;
+
 // A new seed on every page load, so the pile is reshuffled on each visit.
 const SEED = Math.random() * 1000;
 

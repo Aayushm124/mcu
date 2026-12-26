@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import anime from 'animejs/lib/anime.es.js';
-import { $, esc, calm } from '../lib/utils.js';
+import { $, esc, calm, mobile } from '../lib/utils.js';
 import { DATA, typeLabel } from '../lib/data.js';
 import PHASES from '../data/phases.js';
 import { cardHTML } from './card.js';
@@ -1112,8 +1112,10 @@ function updateOverlay() {
 
 // ---------- render loop ----------
 
+let frameCount = 0;
 function loop() {
   raf = requestAnimationFrame(loop);
+  frameCount++;
   const dt = Math.min(0.05, clock.getDelta());
   const t = clock.elapsedTime;
   charge.uTime.value = t;
@@ -1133,21 +1135,24 @@ function loop() {
   const beat = 1 + Math.sin(t * 2.2) * 0.12;
   heart.core.scale.set(2.9 * beat, 4.4 * beat, 1);
   heart.halo.scale.set(6.8 * (1 + Math.sin(t * 1.4) * 0.08), 7.2, 1);
-  // pollen bobs, mist drifts
-  for (const cloud of pollenClouds) {
-    const pa = cloud.geometry.attributes.position;
-    const { baseY, phase } = cloud.userData;
-    for (let i = 0; i < pa.count; i++) pa.setY(i, baseY[i] + Math.sin(t * 1.3 + phase[i]) * 0.14);
-    pa.needsUpdate = true;
+  // pollen bobs, mist drifts (throttled on mobile to avoid per-frame GPU buffer uploads)
+  if (!mobile || frameCount % 3 === 0) {
+    for (const cloud of pollenClouds) {
+      const pa = cloud.geometry.attributes.position;
+      const { baseY, phase } = cloud.userData;
+      for (let i = 0; i < pa.count; i++) pa.setY(i, baseY[i] + Math.sin(t * 1.3 + phase[i]) * 0.14);
+      pa.needsUpdate = true;
+    }
+    const ma = mist.geometry.attributes.position;
+    const { baseX, phase: mp } = mist.userData;
+    for (let i = 0; i < ma.count; i++) ma.setX(i, baseX[i] + Math.sin(t * 0.35 + mp[i]) * 0.45);
+    ma.needsUpdate = true;
   }
-  const ma = mist.geometry.attributes.position;
-  const { baseX, phase: mp } = mist.userData;
-  for (let i = 0; i < ma.count; i++) ma.setX(i, baseX[i] + Math.sin(t * 0.35 + mp[i]) * 0.45);
-  ma.needsUpdate = true;
   for (const m of mistSheets) m.s.position.x = m.x + Math.sin(t * 0.3 + m.phase) * 0.6;
 
   controls.update();
-  composer.render();
+  if (composer) composer.render();
+  else renderer.render(scene, camera);
   updateOverlay();
 }
 
@@ -1235,7 +1240,7 @@ function onResize() {
   const H = stage.clientHeight;
   if (!W || !H) return;
   renderer.setSize(W, H, false);
-  composer.setSize(W, H);
+  composer?.setSize(W, H);
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
   if (focusPhase) applyViewOffset();
@@ -1248,13 +1253,14 @@ export function initTimeline() {
   canvas = $('tl-canvas');
 
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' });
   } catch {
     stage.innerHTML =
       '<p class="tl-nogl">Your browser can’t show the 3D timeline. You can still search any title above.</p>';
     return;
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  const dpr = Math.min(devicePixelRatio || 1, mobile ? 1.15 : 2);
+  renderer.setPixelRatio(dpr);
   renderer.setClearColor(BG, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.25;
@@ -1274,11 +1280,13 @@ export function initTimeline() {
   heartLight.position.set(0, 0.3, 1.4);
   scene.add(key, rim, heartLight);
   camera = new THREE.PerspectiveCamera(48, 1, 0.1, 200);
-  composer = new EffectComposer(renderer);
-  composer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-  composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.35, 0.4, 0.6));
-  composer.addPass(new OutputPass());
+  if (!mobile) {
+    composer = new EffectComposer(renderer);
+    composer.setPixelRatio(dpr);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.35, 0.4, 0.6));
+    composer.addPass(new OutputPass());
+  }
 
   controls = new OrbitControls(camera, canvas);
   controls.enableZoom = false;
@@ -1363,11 +1371,12 @@ export function initTimeline() {
   onResize();
   $('tl-status').remove();
 
-  // render only while on screen; play the opening the first time the tree is mostly in view
+  // render only while on screen and tab is visible; play the opening the first time the tree is mostly in view
   new IntersectionObserver(([en]) => {
     visible = en.isIntersecting;
-    setRunning(visible);
+    setRunning(visible && !document.hidden);
   }).observe(stage);
+  document.addEventListener('visibilitychange', () => setRunning(visible && !document.hidden));
 
   let started = false;
   const starter = new IntersectionObserver(

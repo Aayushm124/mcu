@@ -188,7 +188,7 @@ function tracePath(pts) {
 
 function frame(t) {
   raf = requestAnimationFrame(frame);
-  const dpr = devicePixelRatio || 1;
+  const dpr = Math.min(devicePixelRatio || 1, 1.5);
   const W = stage.clientWidth;
   const H = stage.clientHeight;
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {

@@ -23,6 +23,7 @@ export function initPile() {
   cloud = $('cloud');
   // mouse parallax: front cards move more than back cards
   cloud.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
     const r = cloud.getBoundingClientRect();
     cloud.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5) * 2);
     cloud.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5) * 2);
