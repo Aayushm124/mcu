@@ -500,7 +500,8 @@ const remember = (key, value) => {
   return null;
 };
 
-function createVoice(context, buffer, second) {
+function createVoice(context, buffer) {
+  let second = null; // arrives while the film is playing
   const volume = context?.createGain();
   volume?.connect(context.destination);
   let source = null;
@@ -539,6 +540,7 @@ function createVoice(context, buffer, second) {
       began = performance.now() / 1000;
       play();
     },
+    second: (sound) => (second = sound),
     /** The sound of the globe being put together. The end of the first recording rings on under it. */
     startSecond() {
       source = null;
@@ -583,10 +585,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
  *   context    an AudioContext made during the visitor's click, so the browser allows sound
  *   prepare(cancelled)  called once the screen is black: build whatever comes next. The spark waits for its promise.
  *              It can resolve to a second act, { play({ flash }), skip() }, which is shown under this window.
+ *   progress() how much of it has been downloaded, 0 to 1. Shown under the spark if that takes a while
  *   landing()  without a second act: where the spark should go, [x, y] in the window
  * Returns { ended, stop }: ended resolves when the film is over or skipped, stop() removes it at once.
  */
-export function playOpening({ context, prepare, landing }) {
+export function playOpening({ context, prepare, progress, landing }) {
   const box = document.createElement('dialog');
   box.className = 'opening';
   box.setAttribute('aria-label', 'Secret Wars opening');
@@ -594,6 +597,7 @@ export function playOpening({ context, prepare, landing }) {
     <canvas aria-hidden="true"></canvas>
     <div class="opening-flash"></div>
     <p class="opening-words">The multiverse has collapsed. All hail. All hail God Emperor Doom.</p>
+    <p class="opening-wait" role="status"></p>
     <div class="opening-keys">
       <button type="button" data-do="sound" hidden></button>
       <button type="button" data-do="skip">Skip</button>
@@ -602,6 +606,7 @@ export function playOpening({ context, prepare, landing }) {
   box.showModal();
   const soundKey = box.querySelector('[data-do="sound"]');
   const skipKey = box.querySelector('[data-do="skip"]');
+  const waiting = box.querySelector('.opening-wait');
   skipKey.focus({ preventScroll: true });
 
   let over = false;
@@ -675,7 +680,7 @@ export function playOpening({ context, prepare, landing }) {
     // black first, then paint: the tab gets its moment to slam shut
     await wait(420);
     const load = (name) =>
-      fetch(`./audio/${name}.mp3`)
+      fetch(`./audio/${name}.mp3`, { priority: 'high' })
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${name}: ${r.status}`))))
         .then((data) => context.decodeAudioData(data))
         .catch((err) => void console.warn('Part of the opening plays without sound:', err));
@@ -684,8 +689,8 @@ export function playOpening({ context, prepare, landing }) {
     await Promise.race([document.fonts?.load('66px Anton') ?? null, wait(2000)]).catch(() => {});
     if (over) return;
     stage = createStage(box.querySelector('canvas'));
-    const both = context && (await Promise.race([Promise.all([sound, rocks]), wait(6000)]));
-    voice = createVoice(context, both?.[0], both?.[1]);
+    voice = createVoice(context, context && (await Promise.race([sound, wait(6000)])));
+    rocks.then(voice.second);
     if (over) return voice.fadeOut(0);
     stage.draw(0, 0); // compiles everything before the clock starts
     await new Promise(requestAnimationFrame);
@@ -722,6 +727,10 @@ export function playOpening({ context, prepare, landing }) {
         ember = from.map((v, i) => v + (to[i] - v) * e);
       }
       stage.draw(t, voice.loud(t), ember);
+      // slow connections: say what the spark is waiting for
+      waiting.classList.toggle('shown', !glide && t > T.ready + 0.8);
+      const text = `Gathering the lands… ${Math.round(progress() * 100)}%`;
+      if (!glide && t > T.ready && waiting.textContent !== text) waiting.textContent = text;
       if (!glide || over) return;
       if (act && t - glide > 0.25) secondAct();
       else if (!act && t - glide > (calm ? 0.1 : 0.7)) leave(false);

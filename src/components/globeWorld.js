@@ -25,32 +25,11 @@ async function unpack(bytes) {
   return gunzipSync(bytes);
 }
 
-async function download(url, onProgress) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: ${res.status}`);
-  const total = +res.headers.get('content-length') || 0;
-  if (!res.body || !onProgress) return new Uint8Array(await res.arrayBuffer());
-  const reader = res.body.getReader();
-  const parts = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    parts.push(value);
-    size += value.length;
-    if (total) onProgress(Math.min(1, size / total));
-  }
-  const all = new Uint8Array(size);
-  let at = 0;
-  for (const p of parts) (all.set(p, at), (at += p.length));
-  return all;
-}
-
 const breathe = () => new Promise((r) => setTimeout(r));
 
 /** The file keeps each kind of number in a row of its own, because that packs far smaller. This puts them back. */
-async function read(url, onProgress) {
-  const raw = await unpack(await download(url, onProgress));
+async function read(file) {
+  const raw = await unpack(file);
   const headLength = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + headLength)));
   let at = 4 + headLength;
@@ -329,8 +308,8 @@ function materials(shared) {
  * Load the lands. uniforms: the shared ones from globe.js (t, beat, on, front, from, rings).
  * Returns { group, lands, ground, pose, glow, look, at }.
  */
-export async function loadWorld(url, uniforms, { onProgress, shadows }) {
-  const { head, attributes, index, things } = await read(url, onProgress);
+export async function loadWorld(file, uniforms, { shadows }) {
+  const { head, attributes, index, things } = await read(file);
   await breathe();
   const landTurn = {
     value: Array.from({ length: LANDS }, () => new THREE.Vector4(0, 0, 0, 1)),

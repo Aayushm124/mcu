@@ -190,10 +190,10 @@ function backlight() {
 
 /**
  * Build the globe inside a stage element.
- * onProgress(0–1) reports loading. Returns { start, stop, assemble, focus, point, at }: the globe only draws between
+ * file: the bytes of battleworld.bin. Returns { start, stop, assemble, focus, point, at }: the globe only draws between
  * start and stop, and assemble() gets it ready for the film in which it is put together (assembly.js).
  */
-export async function createGlobe({ stage, canvas, onProgress, model }) {
+export async function createGlobe({ stage, canvas, file }) {
   const phone = () => stage.clientWidth <= 760;
   const light = Math.min(innerWidth, innerHeight) <= 600; // fewer layers and pixels on phones
   const maxRatio = light ? 1.5 : 1.75;
@@ -254,7 +254,7 @@ export async function createGlobe({ stage, canvas, onProgress, model }) {
   key.shadow.bias = -0.0008;
   key.shadow.normalBias = 0.004;
 
-  const world = await loadWorld(model, { t: time, beat, on, front, from, rings }, { onProgress, shadows: true });
+  const world = await loadWorld(file, { t: time, beat, on, front, from, rings }, { shadows: true });
   scene.add(world.group);
   const { lands, byNumber } = world;
   const cracks = findCracks(renderer, world);

@@ -11,7 +11,12 @@ import { initSecretWarsTab } from './swTab.js';
 const HASH = '#secret-wars';
 const SEEN = 'sw-opening-seen';
 // phones get coarser ground and fewer trees
-const MODEL = `./models/battleworld${Math.min(innerWidth, innerHeight) <= 600 ? '-phone' : ''}.bin`;
+const phone = Math.min(innerWidth, innerHeight) <= 600;
+const MODEL = `./models/battleworld${phone ? '-phone' : ''}.bin`;
+/* global __GLOBE_BYTES__ */
+const MODEL_BYTES = __GLOBE_BYTES__[phone ? 1 : 0]; // from vite.config.js
+let download = null;
+let got = 0; // how much of the globe is here, 0 to 1
 let globe = null;
 let lands = null;
 let loading = null;
@@ -21,23 +26,44 @@ let onChange = () => {};
 
 export const secretWarsOpen = () => document.body.classList.contains('warring');
 
+/** Download the globe, once: early if we can, because it is several megabytes. Resolves to its bytes. */
+function fetchGlobe() {
+  import('./globe.js').catch(() => {});
+  download ??= (async () => {
+    const res = await fetch(MODEL, { priority: 'low' }); /* the sound of the opening goes first */
+    if (!res.ok) throw new Error(`${MODEL}: ${res.status}`);
+    const reader = res.body.getReader();
+    const parts = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      size += value.length;
+      got = Math.min(1, size / MODEL_BYTES);
+      if (secretWarsOpen()) $('sw-status').textContent = progress();
+    }
+    return new Uint8Array(await new Blob(parts).arrayBuffer());
+  })().catch((err) => {
+    download = null; // the next try starts again
+    got = 0;
+    throw err;
+  });
+  return download;
+}
+const progress = () => `Loading the globe… ${Math.round(got * 100)}%`;
+
 /** Build the globe, once. Resolves when it can be shown, also if it failed (the message on the stage says so). */
-function load(model = MODEL, startNow = true) {
+function load(startNow = true) {
   const status = $('sw-status');
   if (globe) return Promise.resolve();
   status.hidden = false;
-  status.textContent = 'Loading the globe…';
-  loading ??= import('./globe.js')
-    .then((m) =>
-      m.createGlobe({
-        model,
-        stage: $('sw'),
-        canvas: $('sw-canvas'),
-        onProgress: (p) => (status.textContent = `Loading the globe… ${Math.round(p * 100)}%`),
-      }),
-    )
+  status.textContent = progress();
+  loading ??= Promise.all([import('./globe.js'), fetchGlobe()])
+    .then(([m, file]) => m.createGlobe({ file, stage: $('sw'), canvas: $('sw-canvas') }))
     .then((g) => {
       globe = g;
+      download = null; // the globe has what it needs, so the bytes can go
       status.hidden = true;
       $('sw').classList.add('ready');
       lands = initLands(g);
@@ -85,18 +111,10 @@ async function showOpening(context) {
     if (opening !== run) return void context?.close();
 
     // download the globe while the film plays, but only build it once the screen is black: building stutters
-    let file = null;
-    if (!globe && !loading) {
-      import('./globe.js').catch(() => {});
-      file = fetch(MODEL)
-        .then((r) => (r.ok ? r.blob() : null))
-        .catch(() => null);
-    }
+    if (!globe) fetchGlobe().catch(() => {});
+    import('./assembly.js').catch(() => {});
     const prepare = async (cancelled) => {
-      const blob = await file;
-      const url = blob ? URL.createObjectURL(blob) : undefined;
-      await load(url, false);
-      if (url) URL.revokeObjectURL(url);
+      await load(false);
       if (!secretWarsOpen()) return null;
       // second act: the stage fills the window until the light is white, then goes back to its place in the page
       if (globe && !calm && !cancelled()) {
@@ -134,6 +152,7 @@ async function showOpening(context) {
     run.film = playOpening({
       context,
       prepare,
+      progress: () => (globe ? 1 : got),
       landing: () => {
         const r = stage.getBoundingClientRect();
         return r.width <= 760
@@ -210,4 +229,10 @@ export function initSecretWars({ change }) {
     header,
   );
   if (location.hash === HASH) show(true);
+
+  // a head start: when someone reaches for the tab, or once the page has gone quiet (not on phones or with data saving)
+  const early = () => !globe && fetchGlobe().catch(() => {});
+  for (const type of ['pointerenter', 'focus']) $('sw-tab').addEventListener(type, early, { once: true });
+  if (!phone && !navigator.connection?.saveData)
+    introOver().then(() => setTimeout(() => (window.requestIdleCallback ?? setTimeout)(early), 4000));
 }
