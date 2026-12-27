@@ -331,7 +331,11 @@ function replyBox(to, send) {
   return form;
 }
 const said = ({ state, reason }) =>
-  state === 'live' ? '' : state === 'waiting' ? 'Thank you. Somebody has a quick look at it first.' : reason;
+  state === 'live'
+    ? ''
+    : state === 'waiting'
+      ? (reason ?? 'Thank you. Somebody has a quick look at it first.')
+      : reason;
 
 /** Only the writer gets to see a post that is not live. */
 const unseen = (p) =>
@@ -431,7 +435,8 @@ function theoryForm(about) {
         if (go.disabled || !(await askToSignIn())) return;
         go.disabled = true;
         problem.textContent = 'Checking…';
-        const answer = await addTheory({ about: title.value, text: text.value.trim(), spoiler: spoiler.checked }).catch(
+        const covered = spoiler.checked;
+        const answer = await addTheory({ about: title.value, text: text.value.trim(), spoiler: covered }).catch(
           (err) => ({ reason: reasonFor(err) }),
         );
         go.disabled = false;
@@ -441,6 +446,7 @@ function theoryForm(about) {
           spoiler.checked = false;
           count();
         }
+        if (answer.spoiler && !covered) say('We put a cover on it, because it gives something away.');
         if (answer.state === 'live') nav.go({ id: answer.id });
       },
     },
@@ -649,7 +655,7 @@ function talk(t) {
           'div',
           { class: `th-reply${r.writer ? ' is-writer' : ''}` },
           writerLine(r, r.writer && h('span', {}, 'wrote the theory')),
-          h('p', {}, r.text),
+          words(r),
           unseen(r),
           h('div', { class: 'th-acts' }, stoneFor('reply', r), answer, lastAct('reply', r, gone)),
         );

@@ -8,8 +8,8 @@ import { forget, signedIn, token } from './session.js';
 
 /** Show the tab and the buttons to everybody? Until then the page only opens at its address, #theories. */
 export const TAB_OPEN = false;
-/** Writing needs the checker, which is not there yet. */
-export const POSTING_OPEN = import.meta.env.VITE_POSTING === 'open';
+/** Writing goes past the checker: supabase/functions/post. false closes it for everybody. */
+export const POSTING_OPEN = true;
 
 export const LONGEST = 280;
 export const PAGE = 40; // theories at a time

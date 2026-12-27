@@ -527,6 +527,9 @@ body.theorising > #archive {
   border-color: #8a6420;
   background: #2d2312;
 }
+.th-reply .th-cover {
+  margin: 9px 0 6px;
+}
 .th-gone {
   position: relative;
   z-index: 1;
