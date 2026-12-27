@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { loadWorld } from './globeWorld.js';
 import { calm, handheld } from '../lib/utils.js';
+import { EDGE } from '../data/road.js';
 
 /*
   The Secret Wars globe: the lands (globeWorld.js), and what holds them together.
@@ -304,6 +305,8 @@ export async function createGlobe({ stage, canvas, file }) {
   let level = 1.03; // height of the land being visited
   let back = 0; // further away from lands with something tall
   let raised = 0; // phones: the land moves up to make room for the panel
+  let away = 0; // 1: the globe stands aside at the right edge, for the path (road.js)
+  let awayTo = 0;
   let trip = null;
   let chosen = 0;
   let pointed = 0;
@@ -407,15 +410,17 @@ export async function createGlobe({ stage, canvas, file }) {
     const radius = phone() ? Math.min(W * 0.47, H * 0.33) : Math.min(H * 0.44, W * 0.27);
     const distance =
       1.13 / Math.sin(Math.atan((radius / (H / 2)) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
-    Object.assign(parts.view, { distance, W, H }, phone() ? { x: 0, y: -H * 0.13 } : { x: -W * 0.15, y: 0 });
+    Object.assign(parts.view, { distance, radius, W, H }, phone() ? { x: 0, y: -H * 0.13 } : { x: -W * 0.15, y: 0 });
     if (parts.film) return camera.updateProjectionMatrix();
     aim(1);
     stale = 2;
   }
   /** 0: the globe is in the middle of the stage. 1: it is where the page wants it. */
   function aim(k) {
-    const { x, y, W, H } = parts.view;
-    camera.setViewOffset(W, H, x * k, (y + raised * H * 0.36) * k, W, H);
+    const { x, y, W, H, radius } = parts.view;
+    // standing aside: only the left edge of the globe looks into the picture
+    const edge = -(W / 2 - EDGE * W + radius * 1.13);
+    camera.setViewOffset(W, H, (x + (edge - x) * smooth(0, 1, away)) * k, (y + raised * H * 0.36) * k, W, H);
     camera.updateProjectionMatrix();
   }
 
@@ -428,6 +433,11 @@ export async function createGlobe({ stage, canvas, file }) {
   const lit = new Float32Array(42);
   const last = { at: new THREE.Vector3(), zoom: 0 }; // where the camera was
   function visit(dt) {
+    if (away !== awayTo) {
+      const by = calm ? 1 : dt / 1.1;
+      away = awayTo > away ? Math.min(awayTo, away + by) : Math.max(awayTo, away - by);
+      aim(1);
+    }
     if (trip) {
       trip.t = Math.min(1, trip.t + dt / trip.time);
       const e = trip.t * trip.t * (3 - 2 * trip.t);
@@ -686,6 +696,10 @@ export async function createGlobe({ stage, canvas, file }) {
       }
       parts.quality = quality;
       return out;
+    },
+    /** Move the globe to the right edge of the stage, or back. */
+    aside(yes) {
+      awayTo = yes ? 1 : 0;
     },
     pause() {
       resting = true;

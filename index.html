@@ -111,13 +111,17 @@
         <p class="sw-from">Based on the 2015 comics</p>
         <h2 id="sw-title">Secret Wars</h2>
         <p>Many worlds died. This is what one ruler built from the pieces.</p>
-        <button type="button" id="sw-open-map">Open the map</button>
+        <div class="sw-doors">
+          <button type="button" id="sw-open-map">Open the map</button>
+          <button type="button" id="sw-open-path">See the path</button>
+        </div>
       </div>
       <!-- what the voice says at the end of the opening (assembly.js) -->
       <p class="sw-hail" aria-hidden="true">
         <span>All hail</span><span>All hail</span><span>God Emperor</span><span>Doom</span>
       </p>
       <div class="sw-tip" id="sw-tip" hidden></div>
+      <section class="sw-path" id="sw-path" aria-labelledby="path-title" hidden></section>
       <aside class="sw-land" id="sw-land" aria-live="polite"></aside>
       <article class="sw-details" id="sw-details" hidden></article>
       <section class="sw-details sw-map" id="sw-map" aria-label="Map of Battleworld" hidden></section>

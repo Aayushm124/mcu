@@ -225,7 +225,7 @@ function show(open, context) {
   scrollTo({ top: 0, behavior: 'instant' });
   if (!open) {
     stopOpening();
-    lands?.closeMap();
+    lands?.closePages();
     globe?.stop();
   } else if (!openingSeen()) showOpening(context);
   else {

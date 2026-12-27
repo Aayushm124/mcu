@@ -39,13 +39,16 @@ function cutsOf(edges, H) {
   });
 }
 
-function paintEnergy(cuts, W, H) {
+const GREEN = { glow: 'rgb(14, 180, 78)', base: '#06331a', lines: ['#0c8f44', '#3dff97', '#d6ffe6'] };
+const GOLD = { glow: 'rgb(226, 150, 40)', base: '#5a3a08', lines: ['#b8791b', '#ffcf6b', '#fff3d6'] };
+
+function paintEnergy(cuts, W, H, tone) {
   const [canvas, g, k] = canvasFor(W + PAD * 2, H + PAD * 2);
   canvas.className = 'stone-light';
   g.translate(PAD, PAD);
-  g.shadowColor = 'rgb(14, 180, 78)';
+  g.shadowColor = tone.glow;
   g.shadowBlur = 13 * k;
-  g.fillStyle = '#06331a';
+  g.fillStyle = tone.base;
   g.beginPath();
   line(g, cuts[0]);
   line(g, cuts.at(-1).toReversed(), false);
@@ -54,9 +57,9 @@ function paintEnergy(cuts, W, H) {
   g.lineJoin = 'round';
   for (const cut of cuts.slice(1, -1))
     for (const [width, colour] of [
-      [5, '#0c8f44'],
-      [2.2, '#3dff97'],
-      [0.9, '#d6ffe6'],
+      [5, tone.lines[0]],
+      [2.2, tone.lines[1]],
+      [0.9, tone.lines[2]],
     ]) {
       g.lineWidth = width;
       g.strokeStyle = colour;
@@ -118,9 +121,10 @@ function paintStone(left, right, x0, w, H, i) {
 
 /**
  * A slab H pixels high. parts: [{ w, html, label, data }]
+ * gold: gold light instead of green. stone: which kind of stone to start with.
  * A part with data becomes a button that carries it (data-…), any other part is a plain piece of stone.
  */
-export function stoneKeys(H, parts, className = '') {
+export function stoneKeys(H, parts, className = '', { gold = false, stone = 0 } = {}) {
   const box = document.createElement('div');
   const edges = [0];
   for (const p of parts) edges.push(edges.at(-1) + p.w);
@@ -129,7 +133,7 @@ export function stoneKeys(H, parts, className = '') {
   box.className = `stone-keys ${className}`;
   box.style.width = `${W}px`;
   box.style.height = `${H}px`;
-  box.append(paintEnergy(cuts, W, H));
+  box.append(paintEnergy(cuts, W, H, gold ? GOLD : GREEN));
 
   const last = parts.length - 1;
   parts.forEach((p, i) => {
@@ -149,7 +153,7 @@ export function stoneKeys(H, parts, className = '') {
     const face = document.createElement('span');
     face.className = 'stone-face';
     face.innerHTML = p.html;
-    el.append(paintStone(left, right, edges[i], p.w, H, i), face);
+    el.append(paintStone(left, right, edges[i], p.w, H, i + stone), face);
     box.append(el);
   });
   return box;

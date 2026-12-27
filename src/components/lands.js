@@ -2,6 +2,7 @@ import { $, esc } from '../lib/utils.js';
 import { LANDS, NAMES } from '../data/lands.js';
 import { initLandDetails } from './landDetails.js';
 import { initLandMap } from './landMap.js';
+import { initRoad } from './road.js';
 import { stoneKeys, LEFT, RIGHT, CROSS } from './stoneKeys.js';
 
 /* Choosing a land on the globe: a name while pointing at it, a panel once it is picked. */
@@ -12,6 +13,7 @@ export function initLands(globe) {
   let picked = 0;
   const details = initLandDetails(globe, { go: pick });
   const map = initLandMap(globe, { go: pick });
+  const path = initRoad(stage, globe);
   const step = (d, n = picked) => ((n - 1 + d + 41) % 41) + 1;
 
   // the slab of stone under the globe: one with names in it, and a small one where there is no room for them
@@ -128,5 +130,5 @@ export function initLands(globe) {
     if (e.key === 'Escape') pick(0);
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') pick(step(e.key === 'ArrowLeft' ? -1 : 1));
   });
-  return { pick, closeMap: map.close };
+  return { pick, closePages: () => (map.close(), path.close()) };
 }
