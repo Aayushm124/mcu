@@ -85,16 +85,18 @@ export function makeDesk({ env, fetcher = fetch, today = () => new Date(), log =
     return { state: 'live' };
   }
 
-  /** What to do with a theory or a reply. */
+  /** What to do with a theory or a reply. doubt: why it waits, only for the control room. */
   async function look(text, facts) {
     if (hasBadWord(text)) return no(REASONS.words);
     if (hasLink(text)) return no(REASONS.link);
     if (isFlood(text)) return no(REASONS.flood);
     const found = await ask({ ...facts, text });
     if (found?.verdict === 'no') return no(REASONS[found.why] ?? REASONS.rude);
+    const live = found?.verdict === 'ok';
     return {
-      state: found?.verdict === 'ok' ? 'live' : 'waiting',
+      state: live ? 'live' : 'waiting',
       spoiler: !!found?.spoils,
+      doubt: live ? null : (found?.why ?? 'nobody'),
       ...(found?.why === 'care' && { reason: CARE }),
     };
   }
@@ -106,10 +108,17 @@ export function makeDesk({ env, fetcher = fetch, today = () => new Date(), log =
     if (text.length < 10) return no('That is very short. Tell us a bit more.');
     if (text.length > LONGEST) return no(`That is too long. ${LONGEST} characters at most.`);
     await database('start_post', { person, kind: 'theory' });
-    const found = await look(text, { kind: 'theory', title: about, released });
+    const { doubt, ...found } = await look(text, { kind: 'theory', title: about, released });
     if (found.state === 'rejected') return found;
     const covered = spoiler === true || found.spoiler;
-    const id = await database('save_theory', { person, about, text, spoiler: covered, state: found.state });
+    const id = await database('save_theory', {
+      person,
+      about,
+      text,
+      spoiler: covered,
+      state: found.state,
+      doubt,
+    });
     return { ...found, spoiler: covered, id };
   }
 
@@ -122,7 +131,7 @@ export function makeDesk({ env, fetcher = fetch, today = () => new Date(), log =
     const thread = await database('read_theory', { theory: under });
     const above = to === null ? thread : thread?.replies.find((r) => r.id === to && !r.gone);
     if (!above) throw Object.assign(new Error('not_there'), { known: true });
-    const found = await look(text, {
+    const { doubt, ...found } = await look(text, {
       kind: 'reply',
       title: thread.about,
       released: TITLES[thread.about] ?? null,
@@ -136,6 +145,7 @@ export function makeDesk({ env, fetcher = fetch, today = () => new Date(), log =
       text,
       state: found.state,
       spoiler: found.spoiler,
+      doubt,
     });
     return { ...found, id };
   }

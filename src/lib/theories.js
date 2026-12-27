@@ -41,7 +41,7 @@ const REASONS = {
 /** What to tell people about an error. */
 export const reasonFor = (err) => REASONS[err?.message] ?? 'That did not go through. Please try again.';
 
-const ask = async (name, values) => call(name, values, await token());
+export const ask = async (name, values) => call(name, values, await token());
 
 // ---------- people ----------
 
@@ -55,8 +55,11 @@ export async function whoAmI() {
   return me ?? { name: null };
 }
 
+/** Ask who this is again next time: something about them has changed. */
+export const forgetMe = () => (me = undefined);
+
 export function signOut() {
-  me = undefined;
+  forgetMe();
   forget();
 }
 
@@ -68,7 +71,7 @@ export async function deleteAccount() {
 
 // ---------- reading ----------
 
-const dated = (p) => ({ ...p, at: Date.parse(p.at) });
+export const dated = (p) => ({ ...p, at: Date.parse(p.at) });
 
 /** Up to 40 theories. order: 'top', 'new', 'talk' or 'stamped'. */
 export const someTheories = async ({ about = null, order = 'top', skip = 0 } = {}) =>
@@ -113,7 +116,7 @@ async function post(values) {
 }
 export async function pickName(name) {
   const answer = await post({ kind: 'name', name });
-  me = undefined;
+  forgetMe();
   return answer;
 }
 export const addTheory = ({ about, text, spoiler }) => post({ kind: 'theory', about, text, spoiler });
