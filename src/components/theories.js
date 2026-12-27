@@ -71,7 +71,12 @@ async function askToSignIn() {
       box.replaceChildren(
         heading('Sign in to join'),
         h('p', {}, 'Reading is open to everybody. To post, reply or upvote, you need a Google account.'),
-        h('p', {}, 'Google tells us your name and email. Other people never see them, only the nickname you pick.'),
+        h(
+          'p',
+          {},
+          'Google tells us your name and email. Other people never see them, only the nickname you pick. ',
+          h('a', { href: '/privacy.html', target: '_blank' }, 'What we save'),
+        ),
         place,
         h(
           'p',

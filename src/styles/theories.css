@@ -786,6 +786,10 @@ body.theorising > #archive {
   color: #8f8998;
   color-scheme: light; /* or the browser paints a white box around Google's button */
 }
+.th-sign a {
+  color: var(--gold);
+  text-underline-offset: 3px;
+}
 .th-sign .th-problem {
   margin: 10px 0 0;
   color: #ffb3bb;

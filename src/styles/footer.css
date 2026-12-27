@@ -22,3 +22,9 @@ footer p {
 .tmdb img {
   height: 12px;
 }
+.foot-link {
+  display: inline-block;
+  padding: 10px 6px;
+  color: inherit;
+  text-underline-offset: 3px;
+}
