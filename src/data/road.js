@@ -20,6 +20,10 @@ export const PATH = [
     why: 'It is not part of the same story. But the name Battleworld, the patchwork planet and a Doom who wants more all come from here.',
     spoiler: 'Doom steals the power of the Beyonder and becomes a god. He cannot hold on to it, and loses everything.',
     to: { 'secret-wars': 'dotted' },
+    pictures: [
+      { img: 'first-one-1.webp', title: 'Secret Wars #1 cover', source: 'Secret Wars #1 (1984)' },
+      { img: 'first-one-2.webp', title: 'Spider-Man in his new black suit', source: 'Secret Wars #8 (1984)' },
+    ],
   },
   {
     id: 'solve-everything',
@@ -35,6 +39,14 @@ export const PATH = [
     spoiler:
       'The other Reeds have all given up their families. Our Reed goes home. Later, Johnny Storm gives his life to hold a door shut.',
     to: { 'future-foundation': 'green' },
+    pictures: [
+      { img: 'solve-everything-1.webp', title: 'Fantastic Four #570 cover', source: 'Fantastic Four #570 (2009)' },
+      {
+        img: 'solve-everything-2.webp',
+        title: 'Reed among the Council of Reeds',
+        source: 'Fantastic Four #570 (2009)',
+      },
+    ],
   },
   {
     id: 'future-foundation',
@@ -49,6 +61,10 @@ export const PATH = [
     why: 'Doom and Valeria trust each other here. Remember that when you meet them again in Doomstadt.',
     spoiler: 'Johnny Storm comes back from the dead, with an army behind him.',
     to: { 'time-runs-out': 'green' },
+    pictures: [
+      { img: 'future-foundation-1.webp', title: 'FF #1 cover', source: 'FF #1 (2011)' },
+      { img: 'future-foundation-2.webp', title: 'Doctor Doom answers Valeria’s call', source: 'FF #2 (2011)' },
+    ],
   },
   {
     id: 'avengers-world',
@@ -64,6 +80,14 @@ export const PATH = [
     spoiler:
       'Hyperion, one of the new members, is the last man of a dead universe. It died when two Earths crashed together.',
     to: { infinity: 'green' },
+    pictures: [
+      { img: 'avengers-world-1.webp', title: 'Avengers #1 cover', source: 'Avengers #1 (2012)' },
+      {
+        img: 'avengers-world-2.webp',
+        title: 'Captain America and the expanded Avengers',
+        source: 'Avengers #1 (2012)',
+      },
+    ],
   },
   {
     id: 'everything-dies',
@@ -80,6 +104,7 @@ export const PATH = [
     why: 'These crashes are called incursions. If you read only one book before Secret Wars, take this one.',
     spoiler: 'Captain America refuses to destroy a world. So his friends wipe his memory and send him home.',
     to: { infinity: 'gold' },
+    pictures: [{ img: 'everything-dies-1.webp', title: 'New Avengers #1 cover', source: 'New Avengers #1 (2013)' }],
   },
   {
     id: 'infinity',
@@ -97,6 +122,10 @@ export const PATH = [
     spoiler:
       'The Avengers win both wars. Thanos ends up frozen in amber, and the Illuminati keep him. Of course that goes wrong.',
     to: { 'infinite-avengers': 'green', 'perfect-world': 'green', 'time-runs-out': 'gold' },
+    pictures: [
+      { img: 'infinity-1.webp', title: 'Infinity #1 cover', source: 'Infinity #1 (2013)' },
+      { img: 'infinity-2.webp', title: 'Thanos looks out across the stars', source: 'Infinity #1 (2013)' },
+    ],
   },
   {
     id: 'infinite-avengers',
@@ -112,6 +141,7 @@ export const PATH = [
     spoiler:
       'He finds out what the Illuminati did to him, and what they are building. When he is back, he goes hunting for them.',
     to: { 'time-runs-out': 'green' },
+    pictures: [{ img: 'infinite-avengers-1.webp', title: 'Avengers #29 cover', source: 'Avengers #29 (2014)' }],
   },
   {
     id: 'perfect-world',
@@ -127,6 +157,14 @@ export const PATH = [
     spoiler:
       'Nobody can press the button, until Namor does. The others throw him out, and he starts a team of his own with Thanos: the Cabal.',
     to: { 'time-runs-out': 'green' },
+    pictures: [
+      { img: 'perfect-world-1.webp', title: 'New Avengers #18 cover', source: 'New Avengers #18 (2014)' },
+      {
+        img: 'perfect-world-2.webp',
+        title: 'The Great Society, heroes of the other Earth',
+        source: 'New Avengers #16.NOW (2014)',
+      },
+    ],
   },
   {
     id: 'the-maker',
@@ -141,6 +179,18 @@ export const PATH = [
     why: 'This is the Earth of Miles Morales, and the last one left when everything ends. Its Reed is one of the villains of Secret Wars.',
     spoiler: 'His City wipes out the gods of Asgard. Only Thor is left.',
     to: { cataclysm: 'green' },
+    pictures: [
+      {
+        img: 'the-maker-1.webp',
+        title: 'Ultimate Comics Ultimates #1 cover',
+        source: 'Ultimate Comics Ultimates #1 (2011)',
+      },
+      {
+        img: 'the-maker-2.webp',
+        title: 'The Dome of the Maker’s City',
+        source: 'Ultimate Comics Ultimates #1 (2011)',
+      },
+    ],
   },
   {
     id: 'cataclysm',
@@ -156,6 +206,13 @@ export const PATH = [
     spoiler:
       'They push Galactus into the Negative Zone, where there is nothing to eat. Their Earth is saved, but not for long.',
     to: { 'time-runs-out': 'green' },
+    pictures: [
+      {
+        img: 'cataclysm-1.webp',
+        title: 'Cataclysm: The Ultimates’ Last Stand #1 cover',
+        source: 'Cataclysm: The Ultimates’ Last Stand #1 (2013)',
+      },
+    ],
   },
   {
     id: 'time-runs-out',
@@ -173,6 +230,10 @@ export const PATH = [
     spoiler:
       'The Beyonders are behind all of it. Doom has known for years, and has been fighting them in secret. The last thing Steve and Tony do on their Earth is fight each other.',
     to: { 'secret-wars': 'gold' },
+    pictures: [
+      { img: 'time-runs-out-1.webp', title: 'Avengers #35 cover', source: 'Avengers #35 (2014)' },
+      { img: 'time-runs-out-2.webp', title: 'New Avengers #24 cover', source: 'New Avengers #24 (2014)' },
+    ],
   },
   {
     id: 'secret-wars',
@@ -190,6 +251,7 @@ export const PATH = [
     spoiler:
       'Reed and Doom fight over it one last time. Reed wins, and uses the power to bring the universes back, one by one, with his family.',
     to: {},
+    pictures: [{ img: 'secret-wars-1.webp', title: 'Secret Wars #1 cover', source: 'Secret Wars #1 (2015)' }],
   },
 ];
 
