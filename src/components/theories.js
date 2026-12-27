@@ -20,7 +20,7 @@ import {
   upvote,
   whoAmI,
 } from '../lib/theories.js';
-import { googleButton } from '../lib/session.js';
+import { finishTrip, goToGoogle, googleButton } from '../lib/session.js';
 import { openDetail } from './detail.js';
 import { voteStone } from './voteStone.js';
 
@@ -116,6 +116,12 @@ async function askToSignIn() {
         h('p', {}, 'Reading is open to everybody. To post, reply or upvote, you need a Google account.'),
         h('p', {}, 'Google tells us your name and email. Other people never see them, only the nickname you pick.'),
         place,
+        h(
+          'p',
+          { class: 'th-other-way' },
+          'Nothing opens? ',
+          button('Use Google’s own page', () => goToGoogle().catch(() => (problem.textContent = reasonFor()))),
+        ),
         problem,
         h(
           'div',
@@ -758,7 +764,9 @@ export async function showTheories(view, navigation) {
   if (!root.children.length) root.replaceChildren(h('p', { class: 'th-lead' }, 'Loading the theories…'));
   root.setAttribute('aria-busy', 'true');
   let drawn;
+  let arrived = false;
   try {
+    arrived = await finishTrip().catch(() => say('Signing in did not work. Please try again.'));
     known = await whoAmI().catch(() => undefined);
     drawn = await (view.id ? thread(view) : board(view));
   } catch (err) {
@@ -788,6 +796,7 @@ export async function showTheories(view, navigation) {
   scrollTo({ top: back ? boardAt : same, behavior: 'instant' });
   if (moved) root.querySelector('h2')?.focus({ preventScroll: true });
   ready?.();
+  if (arrived && !known?.name) askToSignIn().then((yes) => yes && again());
 }
 
 /** Draws the same place again, for somebody who just signed in or out. */

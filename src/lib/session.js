@@ -82,17 +82,75 @@ const loadGoogle = () =>
     document.head.append(el);
   }));
 
+const secretText = () =>
+  [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const fingerprint = async (text) =>
+  new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+
+/*
+  The long way round, for browsers where the button opens nothing: leave for Google's own page and come back.
+  We keep a secret here and only send its fingerprint along, so nobody else can use the code we come back with.
+*/
+const TRIP = 'mcu-reel-trip';
+
+export async function goToGoogle() {
+  const secret = secretText() + secretText();
+  sessionStorage.setItem(TRIP, JSON.stringify({ secret, place: location.hash }));
+  const challenge = btoa(String.fromCharCode(...(await fingerprint(secret))))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+  location.assign(
+    `${DATABASE}/auth/v1/authorize?${new URLSearchParams({
+      provider: 'google',
+      redirect_to: `${location.origin}/`,
+      code_challenge: challenge,
+      code_challenge_method: 's256',
+    })}`,
+  );
+}
+
+let trip; // { code, secret } of somebody who just came back
+
+/** Back from Google's page? Puts the address back to where they left, and answers true. */
+export function cameBack() {
+  const found = new URLSearchParams(location.search);
+  if (!found.has('code') && !found.has('error')) return false;
+  let left;
+  try {
+    left = JSON.parse(sessionStorage.getItem(TRIP));
+    sessionStorage.removeItem(TRIP);
+  } catch {
+    // no storage, so they never left from here
+  }
+  if (!left) return false;
+  trip = { code: found.get('code'), secret: left.secret };
+  history.replaceState(null, '', location.pathname + left.place);
+  return true;
+}
+
+/** Finishes the trip. Answers true when somebody just signed in this way, false when there was no trip. */
+export async function finishTrip() {
+  if (!trip) return false;
+  const { code, secret } = trip;
+  trip = null;
+  const answer = code && (await auth('token?grant_type=pkce', { auth_code: code, code_verifier: secret }));
+  if (!answer?.ok) throw new Error('no_trip');
+  keep(await answer.json());
+  return true;
+}
+
 /** Puts Google's button into place. done() once somebody is signed in, failed(error) when that did not work. */
 export async function googleButton(place, { done, failed }) {
   await loadGoogle();
   // the database only accepts a note that was made for this very visit
-  const secret = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
-  const nonce = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const secret = secretText();
+  const nonce = [...(await fingerprint(secret))].map((b) => b.toString(16).padStart(2, '0')).join('');
   const { id } = window.google.accounts;
   id.initialize({
     client_id: GOOGLE_ID,
     nonce,
+    use_fedcm_for_button: true, // Chrome shows its own account list, so a pop-up blocker can't stop it
     callback: async ({ credential }) => {
       try {
         const answer = await auth('token?grant_type=id_token', {

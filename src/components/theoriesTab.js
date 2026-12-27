@@ -1,6 +1,7 @@
 import { $, plain } from '../lib/utils.js';
 import { DATA } from '../lib/data.js';
 import { TAB_OPEN } from '../lib/theories.js';
+import { cameBack } from '../lib/session.js';
 
 /*
   The Theories tab and its addresses. The page itself (theories.js) is only loaded when somebody opens it.
@@ -76,5 +77,6 @@ export function initTheories({ change }) {
     if (view || here) show(view);
   };
   addEventListener('popstate', follow);
+  cameBack(); // from Google's page: the address is back to where they left
   if (read()) follow();
 }

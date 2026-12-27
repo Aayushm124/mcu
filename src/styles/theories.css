@@ -632,6 +632,15 @@ body.theorising > #archive {
   margin: 10px 0 0;
   color: #ffb3bb;
 }
+.th-sign .th-other-way {
+  margin: 8px 0 0;
+  color: #a79fb3;
+  font-size: 14.5px;
+}
+.th-other-way .th-act {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .th-row {
   display: flex;
   gap: 18px;
