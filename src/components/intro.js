@@ -60,7 +60,7 @@ function reveal() {
     easing: 'easeOutExpo',
   });
   anime({
-    targets: ['.hero p', '#next', '.sbox', '.chips'],
+    targets: ['.hero p', '#next', '.sbox', '.chips', '#th-tab'],
     translateY: [20, 0],
     opacity: [0, 1],
     delay: anime.stagger(110, { start: 450 }),

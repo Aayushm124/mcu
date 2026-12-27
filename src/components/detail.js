@@ -3,12 +3,16 @@ import { DATA, mainBefore, neighbours, placeLabel, typeLabel, why } from '../lib
 import { spoilersShown, spoilerLabel, toggleSpoilers } from '../lib/spoilers.js';
 import { cardHTML } from './card.js';
 import { openPath } from './path.js';
+import { TAB_OPEN } from '../lib/theories.js';
 
 const status = (x) => {
   if (!x.upcoming) return 'Released';
   const d = daysUntil(x.date);
   return d === 0 ? 'Out today' : `In ${d} days`;
 };
+
+/** Button that opens the fan theories about this title. */
+const theoriesButton = (x) => (TAB_OPEN ? `<button class="dt-theories" data-theories="${x.i}">Theories</button>` : '');
 
 /** Button that opens the 3D watch path (only when the title connects to something). */
 const pathButton = (x) =>
@@ -68,7 +72,7 @@ export function openDetail(i) {
         ${x.season ? `<dt>Season ${x.season.number}</dt><dd>${x.season.text}</dd>` : ''}
       </dl>
       ${connections(x)}
-      ${pathButton(x)}
+      <div class="dt-doors">${pathButton(x)}${theoriesButton(x)}</div>
       <div class="nav">
         ${prev ? `<button data-go="${prev.i}">← ${esc(prev.title)}</button>` : ''}
         ${next ? `<button data-go="${next.i}">${esc(next.title)} →</button>` : ''}
@@ -80,13 +84,19 @@ export function openDetail(i) {
   $('xb').focus();
 }
 
-export function initDetail() {
+/** onTheories(title): somebody wants to read what people think about this title. */
+export function initDetail({ onTheories }) {
   const dlg = $('dlg');
   dlg.addEventListener('click', (e) => {
     const go = e.target.closest('[data-go]');
     if (go) return openDetail(+go.dataset.go);
     const path = e.target.closest('[data-path]');
     if (path) return openPath(+path.dataset.path);
+    const theories = e.target.closest('[data-theories]');
+    if (theories) {
+      dlg.close();
+      return onTheories(DATA[+theories.dataset.theories]);
+    }
     if (e.target.closest('[data-spoil], .veiled .pl-text')) {
       const shown = toggleSpoilers();
       const box = dlg.querySelector('.links');

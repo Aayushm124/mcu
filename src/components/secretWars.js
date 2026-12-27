@@ -242,9 +242,10 @@ export function openSecretWars() {
   show(true, context);
 }
 
-export function closeSecretWars() {
+/** keepAddress: another page has already put its own address there. */
+export function closeSecretWars({ keepAddress = false } = {}) {
   if (!secretWarsOpen()) return;
-  history.pushState(null, '', location.pathname + location.search);
+  if (keepAddress !== true) history.pushState(null, '', location.pathname + location.search);
   show(false);
 }
 

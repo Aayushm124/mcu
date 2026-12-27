@@ -170,3 +170,29 @@ dialog::backdrop {
     font-size: 18px;
   }
 }
+/* See the path, Theories */
+.dt-doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+.dt-doors > button {
+  margin: 0;
+}
+.dt-theories {
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1px solid var(--gold);
+  border-radius: 23px;
+  background: none;
+  color: var(--gold);
+  font-weight: 600;
+  cursor: pointer;
+}
+.dt-theories:hover {
+  background: rgba(242, 184, 75, 0.12);
+}
+.dt-doors:empty {
+  display: none;
+}
