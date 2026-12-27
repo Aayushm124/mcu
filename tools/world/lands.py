@@ -127,9 +127,7 @@ def build(L):
         h=hills(L,.06,5); h,v1=volcano(h,L,0,0,.13,.17); h,v2=volcano(h,L,.17,-.1,.08,.10); s=np.abs(L.y*.8-L.x*.35+.04*np.sin(L.x*15+1)+.03*fbm(L.p,8,3)); lv=(s<.0095)&(L.r>.03); h=h-.012*(1-step(.008,.024,s)); prep(L,.01,h,['#1f5a22','#2f7a2a','#4f9434','#6a7a3a','#4a3a30'],'#3b302a','#2c2018',hot=v1|v2|lv); paint(L,(s<.016)&(s>.0095),'#1d1613',.9)
         vv=np.minimum(L.r/.062,at(L,.17,-.1)/.04); paint(L,(vv<1)&~(v1|v2|lv),'#2b211d',.85); far=lambda i:(s[i]>.018)&(vv[i]>1.05); scatter(L,FERN,.0125,.021,['#2f9a3a','#3fae44','#1f7a34'],1.5,mask=far,slope=1.1,clump=-.2); scatter(L,PALM,.017,.036,['#2a8a34','#3f9a3c'],.75,mask=far,clump=-.1); scatter(L,TREE,.019,.03,['#1f6a2a','#2f7a30'],.9,mask=far,clump=-.02); scatter(L,ROCK,.04,.014,['#3a302a'],1.4)
     elif k==26: # Hydra Empire
-        prep(L,.0,flat(L,.012),['#33402f','#46533c','#59644a'],'#363c33',flatr=.045); city(L,.02,.012,.035,['#5f6a5a','#4c5648','#727c68'],r0=.05,win=-.3,core=.2,rot=0,jit=.02,asp=.85,street=3)
-        for q,(w,h) in enumerate(((.056,.04),(.04,.05),(.024,.05))): put(L,TAPER,0,0,[0,.038,.085][q],(w,w,h),'#4a5246',0,-.35)
-        put(L,BOX,0,0,.13,(.006,.006,.03),'#ff4030',0,1.2); [(put(L,TAPER,a,b,0,(.012,.012,.034),'#4c5648',g),put(L,BOX,a,b,.034,(.007,.007,.005),'#fff0c0',g,1.6)) for a,b,g in ring(8,.075)]
+        hydra_empire(L)
     elif k==27: # 2099
         prep(L,.02,flat(L,.012),['#14161f','#1d202c','#282c3c'],'#1c1f2b'); city(L,.0175,.025,.16,['#2f3650','#3d3a5c','#262c44','#4a4a70'],win=-1.2,core=.13,kinds=(BOX,TAPER,TAPER,CYL)); L.keep[:]=0
         for _ in range(26): a,b=R.uniform(-.09,.09,2); put(L,BOX,a,b,R.uniform(.03,.11),(R.uniform(.02,.06),.0015,.0015),['#ff4fb0','#4fd8ff','#ffb04f'][R.integers(3)],R.choice([.2,1.77]),2)
@@ -197,3 +195,4 @@ def build(L):
         for a,b,g in ring(7,.041): put(L,BALL,a,b,.008,(.013,.013,.017),'#5fe0b8',g,.9)
 
 exec(open(HERE+'doomstadt.py').read())
+exec(open(HERE+'hydra.py').read())
