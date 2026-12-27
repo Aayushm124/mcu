@@ -275,8 +275,9 @@ function replyBox(to, send) {
     e.preventDefault();
     const value = text.value.trim();
     if (!value) return text.focus();
-    if (go.disabled || !(await askToSignIn())) return;
-    go.disabled = true;
+    if (go.disabled) return;
+    go.disabled = true; // right away: five fast presses are one post
+    if (!(await askToSignIn())) return (go.disabled = false);
     problem.textContent = 'Checking…';
     const answer = await send(value).catch((err) => ({ reason: reasonFor(err) }));
     go.disabled = false;
@@ -388,8 +389,9 @@ function theoryForm(about) {
           problem.textContent = missing === title ? 'Which movie or series is it about?' : 'Write your theory first.';
           return missing.focus();
         }
-        if (go.disabled || !(await askToSignIn())) return;
-        go.disabled = true;
+        if (go.disabled) return;
+        go.disabled = true; // right away: five fast presses are one post
+        if (!(await askToSignIn())) return (go.disabled = false);
         problem.textContent = 'Checking…';
         const covered = spoiler.checked;
         const answer = await addTheory({ about: title.value, text: text.value.trim(), spoiler: covered }).catch(

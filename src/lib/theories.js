@@ -36,7 +36,9 @@ const REASONS = {
   closed: 'It is decided, so voting is over.',
   too_fast: 'That was a lot at once. Please wait a bit.',
   not_there: 'This is not there any more.',
-  name_taken: 'Somebody already has this name.',
+  name_taken: 'Somebody already has this name, or one that looks just like it.',
+  twice: 'You already posted exactly this.',
+  come_back: 'You deleted your account today. You can join again tomorrow.',
 };
 /** What to tell people about an error. */
 export const reasonFor = (err) => REASONS[err?.message] ?? 'That did not go through. Please try again.';

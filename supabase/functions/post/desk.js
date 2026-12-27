@@ -1,4 +1,4 @@
-import { hasBadName, hasBadWord, hasLink, isFlood, tidy } from './words.js';
+import { goodName, hasBadName, hasBadWord, hasLink, isFlood, looksLikeTeam, tidy } from './words.js';
 import { judge } from './judge.js';
 import { TITLES } from './titles.js';
 
@@ -27,7 +27,13 @@ const no = (reason) => ({ state: 'rejected', reason });
 const LONGEST = 280;
 
 /** env(name) reads a setting, fetcher and today can be replaced in tests. */
-export function makeDesk({ env, fetcher = fetch, today = () => new Date(), log = console.error }) {
+export function makeDesk({
+  env,
+  fetcher = fetch,
+  today = () => new Date(),
+  random = Math.random,
+  log = console.error,
+}) {
   const home = env('SUPABASE_URL');
   const secret = () => {
     try {
@@ -67,14 +73,18 @@ export function makeDesk({ env, fetcher = fetch, today = () => new Date(), log =
   const ask = (facts) => judge({ ...facts, today: today().toISOString().slice(0, 10) }, { env, fetcher, log });
 
   async function name(person, { name: wish }) {
-    const text = tidy(wish);
-    if (!/^[\p{L}\p{M}\p{N}_.-]{3,20}$/u.test(text) || !/\p{L}/u.test(text))
-      return no('Use 3 to 20 letters or numbers, without spaces.');
+    const text = tidy(String(wish ?? '').normalize('NFKC')); // fancy letters become normal ones
+    if (!goodName(text)) return no('Use 3 to 20 letters or numbers, without spaces, from one alphabet.');
     await database('start_post', { person, kind: 'name' });
     if (hasBadName(text)) return no('That name is not okay here. Try another one.');
-    const found = await ask({ kind: 'nickname', text });
-    // a name can't wait: without one nobody can do anything
-    if (!found) return no('The checker is taking a nap. Please try again in a few minutes.');
+    if (looksLikeTeam(text)) return no('That looks like our team. Try another one.');
+    // a name can't wait: without one nobody can do anything. So there is always one that needs no check
+    const plain = /^Variant_\d{3,6}$/.test(text);
+    const found = plain ? { verdict: 'ok' } : await ask({ kind: 'nickname', text });
+    if (!found)
+      return no(
+        `The checker is very busy. Try again later, or take a name like Variant_${1000 + Math.floor(random() * 99000)}.`,
+      );
     if (found.verdict !== 'ok')
       return no(
         found.why === 'impersonation'
@@ -176,7 +186,7 @@ export function makeDesk({ env, fetcher = fetch, today = () => new Date(), log =
       if (!person) return say(401, { message: 'signed_out' });
       return say(200, await kinds[body.kind](person, body));
     } catch (err) {
-      // the known ones (too_fast, banned, not_there, name_taken) are explained on the site
+      // the known ones (too_fast, banned, come_back, twice, not_there, name_taken) are explained on the site
       if (!err.known) log('Desk:', err.message);
       return say(err.known ? 400 : 500, { message: err.known ? err.message : 'went_wrong' });
     }
