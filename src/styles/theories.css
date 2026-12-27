@@ -998,6 +998,28 @@ body.theorising > #archive {
     display: none !important;
   }
 }
+/* small laptops: the search box makes room. Tablets: the row of buttons goes below, the tab stays on top */
+@media (min-width: 1001px) and (max-width: 1160px) {
+  .top .sbox {
+    flex-basis: 200px;
+  }
+}
+@media (min-width: 601px) and (max-width: 1000px) {
+  .top .sbox {
+    max-width: none;
+  }
+  .th-tab {
+    order: 1;
+    margin: 0;
+  }
+  .top .chips {
+    order: 2;
+    flex-basis: 100%;
+  }
+  .top .lead {
+    order: 3;
+  }
+}
 @media (max-width: 600px) {
   /* next to the name of the site: the row of buttons below is full */
   .brand {

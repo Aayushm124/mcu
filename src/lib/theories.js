@@ -7,7 +7,7 @@ import { forget, signedIn, token } from './session.js';
 */
 
 /** Show the tab and the buttons to everybody? Until then the page only opens at its address, #theories. */
-export const TAB_OPEN = false;
+export const TAB_OPEN = true;
 /** Writing goes past the checker: supabase/functions/post. false closes it for everybody. */
 export const POSTING_OPEN = true;
 
