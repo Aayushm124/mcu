@@ -11,7 +11,6 @@ import {
   deleteAccount,
   oneTheory,
   pickName,
-  rankOf,
   reasonFor,
   remove,
   report,
@@ -20,8 +19,10 @@ import {
   upvote,
   whoAmI,
 } from '../lib/theories.js';
+import { decide } from '../lib/control.js';
 import { finishTrip, goToGoogle, googleButton } from '../lib/session.js';
 import { openDetail } from './detail.js';
+import { button, h, many, say, stamp, writerLine } from './theoryParts.js';
 import { voteStone } from './voteStone.js';
 
 /*
@@ -37,19 +38,6 @@ let shown; // the view on screen
 let draft = ''; // an unfinished theory survives a look around
 let known; // who is signed in, as of the last time the page was drawn
 let turn = 0; // counts the drawings: a slow one must not cover a newer one
-
-/** h('p', { class: 'x', onclick }, 'text', child…): false and null children are left out. */
-function h(tag, props, ...kids) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props ?? {})) {
-    if (v === false || v == null) continue;
-    if (k in el && k !== 'list') el[k] = v;
-    else el.setAttribute(k === 'class' ? 'class' : k, v === true ? '' : v);
-  }
-  el.append(...kids.flat().filter((k) => k || k === 0));
-  return el;
-}
-const button = (text, onclick, className = 'th-act') => h('button', { type: 'button', className, onclick }, text);
 
 /** A link inside the theories. Plain clicks stay on the page, the others (new tab…) work as usual. */
 const link = (view, className, ...kids) =>
@@ -67,37 +55,6 @@ const link = (view, className, ...kids) =>
     ...kids,
   );
 
-const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
-function ago(at) {
-  const minutes = Math.round((Date.now() - at) / 6e4);
-  if (minutes < 1) return 'now';
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${many(hours, 'hour', 'hours')} ago`;
-  const days = Math.round(hours / 24);
-  return days < 30 ? `${many(days, 'day', 'days')} ago` : formatDate(new Date(at));
-}
-
-function writerLine(p, ...more) {
-  const rank = rankOf(p);
-  return h(
-    'div',
-    { class: 'th-by' },
-    h('b', {}, p.who),
-    h('span', { class: `th-rank ${rank.tone}` }, rank.name),
-    ...more,
-    h('span', {}, ago(p.at)),
-  );
-}
-
-/** A short message at the bottom of the window. */
-function say(text) {
-  document.querySelector('.th-toast')?.remove();
-  const box = h('p', { class: 'th-toast', role: 'status' }, text);
-  document.body.append(box);
-  setTimeout(() => box.remove(), 5000);
-}
-
 // ---------- signing in ----------
 
 /** Resolves to true once somebody is in and has a nickname, false when they close the window. */
@@ -114,7 +71,12 @@ async function askToSignIn() {
       box.replaceChildren(
         heading('Sign in to join'),
         h('p', {}, 'Reading is open to everybody. To post, reply or upvote, you need a Google account.'),
-        h('p', {}, 'Google tells us your name and email. Other people never see them, only the nickname you pick.'),
+        h(
+          'p',
+          {},
+          'Google tells us your name and email. Other people never see them, only the nickname you pick. ',
+          h('a', { href: '/privacy.html', target: '_blank' }, 'What we save'),
+        ),
         place,
         h(
           'p',
@@ -226,8 +188,12 @@ async function showAccount() {
     signOut();
     again();
   };
-  const rest = () =>
-    place.replaceChildren(
+  const rest = () => {
+    const line = [
+      now.is_admin &&
+        !shown?.room &&
+        link({ room: true }, 'th-go th-room', 'Control room', now.todo > 0 && h('b', {}, now.todo)),
+      now.banned && h('p', { class: 'th-problem' }, reasonFor({ message: 'banned' })),
       h('span', {}, now.name ? 'Signed in as ' : 'You are signed in. ', now.name && h('b', {}, now.name)),
       button('Sign out', out),
       button('Delete my account', () => {
@@ -242,7 +208,9 @@ async function showAccount() {
         );
         place.querySelector('button').focus();
       }),
-    );
+    ];
+    place.replaceChildren(...line.filter(Boolean));
+  };
   rest();
 }
 
@@ -291,14 +259,6 @@ function words(t, className, wrap = (text) => text) {
   return cover;
 }
 
-const stamp = (t) =>
-  t.verdict &&
-  h(
-    'span',
-    { class: `th-stamp ${t.verdict === 'true' ? 'is-true' : ''}` },
-    t.verdict === 'true' ? 'Came true' : 'Busted',
-  );
-
 /** A box to write in. send(text) answers like addTheory: the text stays when it is rejected. */
 function replyBox(to, send) {
   const problem = h('p', { class: 'th-problem', role: 'status' });
@@ -320,8 +280,9 @@ function replyBox(to, send) {
     e.preventDefault();
     const value = text.value.trim();
     if (!value) return text.focus();
-    if (go.disabled || !(await askToSignIn())) return;
-    go.disabled = true;
+    if (go.disabled) return;
+    go.disabled = true; // right away: five fast presses are one post
+    if (!(await askToSignIn())) return (go.disabled = false);
     problem.textContent = 'Checking…';
     const answer = await send(value).catch((err) => ({ reason: reasonFor(err) }));
     go.disabled = false;
@@ -331,7 +292,11 @@ function replyBox(to, send) {
   return form;
 }
 const said = ({ state, reason }) =>
-  state === 'live' ? '' : state === 'waiting' ? 'Thank you. Somebody has a quick look at it first.' : reason;
+  state === 'live'
+    ? ''
+    : state === 'waiting'
+      ? (reason ?? 'Thank you. Somebody has a quick look at it first.')
+      : reason;
 
 /** Only the writer gets to see a post that is not live. */
 const unseen = (p) =>
@@ -344,17 +309,18 @@ const unseen = (p) =>
       : 'Hidden after reports, until somebody has checked it.',
   );
 
-/** Report, or Delete for something of your own. Both ask one more thing before they do it. */
+/** Report, or Delete for something of your own (and for an admin). Both ask one more thing before they do it. */
 function lastAct(kind, p, removed) {
   const box = h('span', { class: 'th-last' });
+  const drop = () => (p.mine ? remove(kind, p.id) : decide(kind, p.id, 'delete'));
   const rest = () =>
     box.replaceChildren(
-      p.mine
+      p.mine || known?.is_admin
         ? button('Delete', () => {
             box.replaceChildren(
               button(
                 'Delete it for good',
-                () => remove(kind, p.id).then(removed, (err) => (say(reasonFor(err)), rest())),
+                () => drop().then(removed, (err) => (say(reasonFor(err)), rest())),
                 'th-act is-red',
               ),
               button('Keep it', rest),
@@ -428,10 +394,12 @@ function theoryForm(about) {
           problem.textContent = missing === title ? 'Which movie or series is it about?' : 'Write your theory first.';
           return missing.focus();
         }
-        if (go.disabled || !(await askToSignIn())) return;
-        go.disabled = true;
+        if (go.disabled) return;
+        go.disabled = true; // right away: five fast presses are one post
+        if (!(await askToSignIn())) return (go.disabled = false);
         problem.textContent = 'Checking…';
-        const answer = await addTheory({ about: title.value, text: text.value.trim(), spoiler: spoiler.checked }).catch(
+        const covered = spoiler.checked;
+        const answer = await addTheory({ about: title.value, text: text.value.trim(), spoiler: covered }).catch(
           (err) => ({ reason: reasonFor(err) }),
         );
         go.disabled = false;
@@ -441,6 +409,7 @@ function theoryForm(about) {
           spoiler.checked = false;
           count();
         }
+        if (answer.spoiler && !covered) say('We put a cover on it, because it gives something away.');
         if (answer.state === 'live') nav.go({ id: answer.id });
       },
     },
@@ -649,7 +618,7 @@ function talk(t) {
           'div',
           { class: `th-reply${r.writer ? ' is-writer' : ''}` },
           writerLine(r, r.writer && h('span', {}, 'wrote the theory')),
-          h('p', {}, r.text),
+          words(r),
           unseen(r),
           h('div', { class: 'th-acts' }, stoneFor('reply', r), answer, lastAct('reply', r, gone)),
         );
@@ -753,14 +722,36 @@ async function thread({ id }) {
   };
 }
 
+// ---------- the control room, only for an admin ----------
+
+async function room() {
+  if (known?.is_admin) {
+    const { controlRoom } = await import('./controlRoom.js');
+    return controlRoom({ link });
+  }
+  return {
+    title: 'Theories',
+    parts: [
+      h(
+        'div',
+        { class: 'th-lost' },
+        h('h2', { tabIndex: -1 }, 'This page is private'),
+        h('p', { class: 'th-lead' }, 'Only the person who runs the site can open it.'),
+        link({}, 'th-go', 'See all theories'),
+        h('div', { class: 'th-account' }),
+      ),
+    ],
+  };
+}
+
 // ---------- showing them ----------
 
 export async function showTheories(view, navigation) {
   nav = navigation;
   const mine = ++turn;
-  if (shown && !shown.id) boardAt = scrollY;
-  const back = shown?.id && !view.id && !view.write;
-  const same = shown && shown.id === view.id && shown.about === view.about ? scrollY : 0;
+  if (shown && !shown.id && !shown.room) boardAt = scrollY;
+  const back = (shown?.id || shown?.room) && !view.id && !view.room && !view.write;
+  const same = shown && shown.id === view.id && shown.about === view.about && shown.room === view.room ? scrollY : 0;
   if (!root.children.length) root.replaceChildren(h('p', { class: 'th-lead' }, 'Loading the theories…'));
   root.setAttribute('aria-busy', 'true');
   let drawn;
@@ -768,7 +759,7 @@ export async function showTheories(view, navigation) {
   try {
     arrived = await finishTrip().catch(() => say('Signing in did not work. Please try again.'));
     known = await whoAmI().catch(() => undefined);
-    drawn = await (view.id ? thread(view) : board(view));
+    drawn = await (view.room ? room() : view.id ? thread(view) : board(view));
   } catch (err) {
     console.error('The theories did not load:', err);
     drawn = {
@@ -789,7 +780,7 @@ export async function showTheories(view, navigation) {
   const moved = !!shown && !same;
   shown = view;
   document.title = `${title} · The MCU Reel`;
-  root.className = `th ${view.id ? 'th-one' : 'th-board'}`;
+  root.className = `th ${view.room ? 'th-control' : view.id ? 'th-one' : 'th-board'}`;
   root.removeAttribute('aria-busy');
   root.replaceChildren(...parts);
   showAccount();

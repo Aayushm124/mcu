@@ -8,12 +8,13 @@ import { cameBack } from '../lib/session.js';
   #theories            the board
   #theories/thor       the board with one title
   #theory/12           one theory with its replies
+  #control-room        the private page of the person who runs the site (controlRoom.js)
 */
 const slug = (x) => plain(x.id).replace(/ /g, '-');
 const bySlug = new Map(DATA.map((x) => [slug(x), x]));
 
 let onChange = () => {};
-let here = null; // what is on screen: { about } or { id }, null while the page is closed
+let here = null; // what is on screen: { about }, { id } or { room }, null while the page is closed
 let page; // theories.js, once it is loaded
 
 export const theoriesOpen = () => !!here;
@@ -21,9 +22,13 @@ export const theoriesOpen = () => !!here;
 function read() {
   const [place, rest] = location.hash.slice(1).split('/');
   if (place === 'theory' && rest) return { id: rest };
+  if (place === 'control-room') return { room: true };
   return place === 'theories' ? { about: bySlug.get(rest) } : null;
 }
-const write = (view) => (view.id ? `#theory/${view.id}` : `#theories${view.about ? `/${slug(view.about)}` : ''}`);
+const write = (view) => {
+  if (view.room) return '#control-room';
+  return view.id ? `#theory/${view.id}` : `#theories${view.about ? `/${slug(view.about)}` : ''}`;
+};
 
 function show(view) {
   const was = here;

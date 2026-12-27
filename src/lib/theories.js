@@ -7,9 +7,9 @@ import { forget, signedIn, token } from './session.js';
 */
 
 /** Show the tab and the buttons to everybody? Until then the page only opens at its address, #theories. */
-export const TAB_OPEN = false;
-/** Writing needs the checker, which is not there yet. */
-export const POSTING_OPEN = import.meta.env.VITE_POSTING === 'open';
+export const TAB_OPEN = true;
+/** Writing goes past the checker: supabase/functions/post. false closes it for everybody. */
+export const POSTING_OPEN = true;
 
 export const LONGEST = 280;
 export const PAGE = 40; // theories at a time
@@ -36,12 +36,14 @@ const REASONS = {
   closed: 'It is decided, so voting is over.',
   too_fast: 'That was a lot at once. Please wait a bit.',
   not_there: 'This is not there any more.',
-  name_taken: 'Somebody already has this name.',
+  name_taken: 'Somebody already has this name, or one that looks just like it.',
+  twice: 'You already posted exactly this.',
+  come_back: 'You deleted your account today. You can join again tomorrow.',
 };
 /** What to tell people about an error. */
 export const reasonFor = (err) => REASONS[err?.message] ?? 'That did not go through. Please try again.';
 
-const ask = async (name, values) => call(name, values, await token());
+export const ask = async (name, values) => call(name, values, await token());
 
 // ---------- people ----------
 
@@ -55,8 +57,11 @@ export async function whoAmI() {
   return me ?? { name: null };
 }
 
+/** Ask who this is again next time: something about them has changed. */
+export const forgetMe = () => (me = undefined);
+
 export function signOut() {
-  me = undefined;
+  forgetMe();
   forget();
 }
 
@@ -68,7 +73,7 @@ export async function deleteAccount() {
 
 // ---------- reading ----------
 
-const dated = (p) => ({ ...p, at: Date.parse(p.at) });
+export const dated = (p) => ({ ...p, at: Date.parse(p.at) });
 
 /** Up to 40 theories. order: 'top', 'new', 'talk' or 'stamped'. */
 export const someTheories = async ({ about = null, order = 'top', skip = 0 } = {}) =>
@@ -113,7 +118,7 @@ async function post(values) {
 }
 export async function pickName(name) {
   const answer = await post({ kind: 'name', name });
-  me = undefined;
+  forgetMe();
   return answer;
 }
 export const addTheory = ({ about, text, spoiler }) => post({ kind: 'theory', about, text, spoiler });
