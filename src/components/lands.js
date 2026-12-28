@@ -1,6 +1,7 @@
 import { $, esc } from '../lib/utils.js';
 import { LANDS, NAMES } from '../data/lands.js';
 import { initLandDetails } from './landDetails.js';
+import { initAskStone } from './askStone.js';
 import { initLandMap } from './landMap.js';
 import { initRoad } from './road.js';
 import { stoneKeys, LEFT, RIGHT, CROSS } from './stoneKeys.js';
@@ -14,6 +15,7 @@ export function initLands(globe) {
   const details = initLandDetails(globe, { go: pick });
   const map = initLandMap(globe, { go: pick });
   const path = initRoad(stage, globe);
+  const opened = initAskStone(stage);
   const step = (d, n = picked) => ((n - 1 + d + 41) % 41) + 1;
 
   // the slab of stone under the globe: one with names in it, and a small one where there is no room for them
@@ -83,6 +85,7 @@ export function initLands(globe) {
     stage.classList.toggle('picked', !!n);
     if (!n) return;
     sign(n);
+    opened(n);
     setTimeout(() => (fill(n), panel.classList.add('shown')), from ? 260 : 420);
   }
   panel.addEventListener('click', (e) => {

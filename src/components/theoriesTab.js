@@ -60,7 +60,7 @@ function show(view) {
     });
 }
 
-/** view: {} for everything, { about } for one title, { id } for one theory. write: true starts with the form. */
+/** view: {} for everything, { about } for one title, { id } for one theory. write: true starts with the form, question: what it asks. */
 export function openTheories(view = {}) {
   if (location.hash !== write(view)) history.pushState(null, '', write(view));
   show(view);

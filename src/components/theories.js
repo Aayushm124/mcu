@@ -364,13 +364,13 @@ function titleMenu(id, first, chosen) {
   );
 }
 
-function theoryForm(about) {
+function theoryForm(about, question) {
   const title = titleMenu('th-about', 'Pick a movie or series', about);
   const text = h('textarea', {
     id: 'th-text',
     rows: 4,
     maxLength: LONGEST,
-    placeholder: 'What do you think happens?',
+    placeholder: question ?? 'What do you think happens?',
     value: draft,
   });
   const left = h('span', { class: 'th-left' });
@@ -464,7 +464,7 @@ function card(t, about) {
   );
 }
 
-async function board({ about, write }) {
+async function board({ about, write, question }) {
   const cards = h('ul', { class: 'th-cards' });
   const orders = h('div', { class: 'th-orders', role: 'group', 'aria-label': 'Order' });
   const more = button(
@@ -514,7 +514,7 @@ async function board({ about, write }) {
   const writing = h(
     'div',
     { class: 'th-write' },
-    POSTING_OPEN ? theoryForm(about) : h('p', { class: 'th-soon' }, 'Writing opens soon.'),
+    POSTING_OPEN ? theoryForm(about, question) : h('p', { class: 'th-soon' }, 'Writing opens soon.'),
     explain(),
     h('div', { class: 'th-account' }),
   );
