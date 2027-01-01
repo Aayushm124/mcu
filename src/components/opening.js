@@ -1,3 +1,4 @@
+import { heavy } from '../lib/heavy.js';
 import { calm } from '../lib/utils.js';
 import { createShards } from './shards.js';
 
@@ -603,15 +604,13 @@ function createVoice(context, buffer) {
 const files = {};
 /** Fetch a file once and keep it, so it can be here before the film is asked for. Resolves to its bytes. */
 const file = (url) =>
-  (files[url] ??= fetch(url, { priority: 'high' })
-    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: ${r.status}`))))
-    .catch((err) => {
-      delete files[url]; // the next try starts again
-      throw err;
-    }));
-const VOICES = './audio/multiverse-collapsed.mp3';
-const ROCKS = './audio/battleworld-assembles.mp3';
-const SHARDS = './models/shards.bin';
+  (files[url] ??= heavy(url, (r) => r.arrayBuffer(), { priority: 'high' }).catch((err) => {
+    delete files[url]; // the next try starts again
+    throw err;
+  }));
+const VOICES = 'audio/multiverse-collapsed.mp3';
+const ROCKS = 'audio/battleworld-assembles.mp3';
+const SHARDS = 'models/shards.bin';
 /** The parts the film begins with. Resolves when they are here, or failed. */
 export const prefetch = () => Promise.allSettled([file(VOICES), file(SHARDS)]);
 
@@ -638,6 +637,7 @@ export function playOpening({ context, prepare, progress, landing }) {
     <div class="sw-spark" aria-hidden="true"></div>
     <p class="opening-words">The multiverse has collapsed. All hail. All hail God Emperor Doom.</p>
     <p class="opening-wait" role="status"></p>
+    <p class="sw-mark" aria-hidden="true">mcu-nu.vercel.app</p>
     <div class="opening-keys">
       <button type="button" data-do="sound" hidden></button>
       <button type="button" data-do="skip">Skip</button>

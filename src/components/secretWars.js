@@ -1,4 +1,5 @@
 import { $, calm, handheld } from '../lib/utils.js';
+import { heavy } from '../lib/heavy.js';
 import { initLands } from './lands.js';
 import { initSecretWarsTab } from './swTab.js';
 
@@ -13,8 +14,8 @@ const SEEN = 'sw-opening-seen';
 const phone = handheld;
 // everyone starts with the light globe: coarser ground, half the trees. The full one follows on computers, see sharpen()
 /* global __GLOBE_BYTES__ */ // from vite.config.js
-const LIGHT = { url: './models/battleworld-light.bin', bytes: __GLOBE_BYTES__[0] };
-const FULL = { url: './models/battleworld-full.bin', bytes: __GLOBE_BYTES__[1] };
+const LIGHT = { url: 'models/battleworld-light.bin', bytes: __GLOBE_BYTES__[0] };
+const FULL = { url: 'models/battleworld-full.bin', bytes: __GLOBE_BYTES__[1] };
 let download = null;
 let got = 0; // how much of the globe is here, 0 to 1
 let globe = null;
@@ -27,9 +28,10 @@ let onChange = () => {};
 
 export const secretWarsOpen = () => document.body.classList.contains('warring');
 
-async function bytesOf({ url, bytes }, onProgress) {
-  const res = await fetch(url, { priority: 'low' }); /* the sound of the opening goes first */
-  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+/* priority: the sound of the opening goes first */
+const bytesOf = ({ url, bytes }, onProgress) =>
+  heavy(url, (res) => readAll(res, bytes, onProgress), { priority: 'low' });
+async function readAll(res, bytes, onProgress) {
   const reader = res.body.getReader();
   const parts = [];
   let size = 0;
@@ -40,6 +42,7 @@ async function bytesOf({ url, bytes }, onProgress) {
     size += value.length;
     onProgress?.(Math.min(1, size / bytes));
   }
+  if (size !== bytes) throw new Error(`${res.url}: ${size} bytes instead of ${bytes}`);
   return new Uint8Array(await new Blob(parts).arrayBuffer());
 }
 
