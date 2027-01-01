@@ -1153,8 +1153,8 @@ export const LAND_DOSSIERS = {
   },
   26: {
     rules: [
-      "Hail Hydra: every street, school, and broadcast celebrates Hydra's WWII victory.",
-      "Hydra's Avengers crush dissent instantly; Captain America is erased from history.",
+      'Hail Hydra: every street, school, and broadcast teaches that Hydra founded this country.',
+      "Hydra's Avengers crush dissent instantly, and Zola listens in through every screen.",
       'Even low-level henchmen must punch the clock and keep up with their quotas.',
     ],
     ratings: {
@@ -1166,7 +1166,7 @@ export const LAND_DOSSIERS = {
       originTitle: 'Captain America vs. Hydra',
       origin: 'The Allies and Captain America defeated Hydra and Arnim Zola during World War II.',
       twist:
-        'Here Hydra won the 1940s and built a gleaming fascist New York—forcing Ian Rogers (Nomad) to fight a bleak, lonely rebellion where nobody remembers Steve Rogers.',
+        'Here Hydra founded the country and built a gleaming fascist New York. Ian Rogers (Nomad) has to fight it, and the man who runs it is his real father.',
       originImg: 'hydra-empire-origin.webp',
       originLabel: 'Captain America Comics #1 (1941)',
       originW: 453,

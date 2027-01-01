@@ -469,13 +469,13 @@ export const LANDS = {
   26: {
     name: 'Hydra Empire',
     ruler: 'Hydra',
-    line: 'Hydra won the war, and now it is on every flag.',
+    line: 'Hydra founded America here, and it is on every flag.',
     lives: ['Hydra’s own Avengers', 'Arnim Zola', 'A small resistance'],
     story:
-      'New York with red banners on every street. The bad side won the Second World War here and even has its own Avengers. Then Ian Rogers falls out of the sky. He is Nomad, the son Captain America adopted, and in this city nobody has heard of the Captain. He finds the few people who still say no.',
+      'New York with red banners on every street. Nobody conquered this America: Hydra founded it, Arnim Zola runs it, and it even has its own Avengers. Then Ian Rogers falls in from another world. He is Nomad. Captain America raised him, but Zola is his real father. He finds the few people who still say no.',
     secret:
       'There is no happy ending. Ian ends up asking if the fight ever changes anything, and the last page answers him with one bleak word.',
-    from: 'A world where Hydra won in the 1940s',
+    from: 'A world where Hydra founded the United States',
     cast: [
       ['Nomad', 'Ian Rogers, raised by Captain America', 'shield'],
       ['Arnim Zola', 'A scientist with his face in his chest', 'flask'],
