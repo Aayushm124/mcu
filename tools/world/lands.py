@@ -110,10 +110,7 @@ def build(L):
             for x,y,r in((i*.02,0,1.571),(0,i*.02,0)):
                 if L.tree.query(unit(L.a+x*L.e1+y*L.e2))[0]<.006: put(L,BOX,x,y,-.004,(.005,.021,.018),'#b8a8a0',r)
     elif k==22: # The Warzone
-        s=L.x*.8+L.y*.6+.02*np.sin(L.y*22)+.02*fbm(L.p,9,3); h=craters(L,.04,34)+.02; h=h-.09*(1-step(.012,.03,np.abs(s))); prep(L,.0,h,['#4d4338','#6b5c4c','#87745e'],'#4a4038'); paint(L,np.abs(s)<.014,'#0e120f',.9); far=lambda i:np.abs(s[i])>.035
-        scatter(L,BOX,.03,.012,['#6d6458','#575046'],1.6,mask=far,sink=.001); scatter(L,DEAD,.03,.022,['#3a3028'],.7,mask=far); q,i,X,Y=pts(L,.062,.7,.02,0,far)
-        for a in range(len(q)): c='#ff4a30' if s[i[a]]>0 else '#4aa0ff'; put(L,TAPER,X[a],Y[a],-.003,(.02,.028,.012),'#5d564c',R.uniform(0,3)); put(L,BOX,X[a],Y[a],.009,(.005,.005,.006),c,0,1.3)
-        for x in(-.02,-.012,.012,.02): put(L,BOX,x*.8,x*.6,-.006,(.014,.012,.006),'#8a8478',.64)
+        warzone(L)
     elif k==23: # New Quack City
         can=np.abs(((L.x*.9+L.y*.4+.015*np.sin(L.y*14))/.085)%1-.5)*.085; can=.0425-can; prep(L,-.01,flat(L,.012)+.006,['#5b4c3c','#735f49','#8a7355'],'#57412c'); w=can<.006; L.h[w]-=.009; L.wet[w]=1; paint(L,w,'#24606a',1); m=lambda i:can[i]>.012
         city(L,.0165,.01,.045,['#b5683c','#9a5232','#c98a4c','#7e4a34'],win=-.55,core=.2,mask=m,roof=['#4a4a5c','#5c4436'],kinds=(BOX,)); scatter(L,TCYL,.03,.035,['#7a4a38','#5c3a30'],.16,mask=m,slope=1); scatter(L,BALL,.034,.006,['#ffcf70'],1,mask=lambda i:(can[i]<.014)&(can[i]>.008),glow=1.5)
@@ -197,3 +194,4 @@ def build(L):
 exec(open(HERE+'doomstadt.py').read())
 exec(open(HERE+'hydra.py').read())
 exec(open(HERE+'zombies.py').read())
+exec(open(HERE+'warzone.py').read())
