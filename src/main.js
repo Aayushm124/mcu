@@ -1,6 +1,7 @@
 import './styles/main.css';
 
 import { state } from './lib/state.js';
+import { sendToPlanet } from './lib/arrival.js';
 import { countPage } from './lib/visits.js';
 import { initPosters } from './lib/posters.js';
 import { initAmbient } from './components/ambient.js';
@@ -9,9 +10,9 @@ import { initSearch, runSearch } from './components/search.js';
 import { initDetail, openDetail } from './components/detail.js';
 import { initArchive, renderArchive } from './components/archive.js';
 import { renderNextUp } from './components/nextUp.js';
-import { initIntro, playIntro } from './components/intro.js';
+import { endIntro, initIntro, playIntro } from './components/intro.js';
 import { initPath } from './components/path.js';
-import { closeSecretWars, initSecretWars, secretWarsOpen } from './components/secretWars.js';
+import { closeSecretWars, initSecretWars, openSecretWars, secretWarsOpen } from './components/secretWars.js';
 import { closeTheories, initTheories, openTheories, theoriesOpen } from './components/theoriesTab.js';
 
 // Any card (pile or archive) or the "Next up" box opens the detail panel.
@@ -41,6 +42,7 @@ chips.forEach((chip) =>
   }),
 );
 
+sendToPlanet();
 initPosters();
 initAmbient();
 initPile();
@@ -93,4 +95,7 @@ lazyTimeline.observe(timelineSection);
 renderPile();
 renderArchive();
 renderNextUp();
-playIntro();
+document.getElementById('to-planet').addEventListener('click', openSecretWars);
+// whoever comes straight for the planet gets its own opening, not two films in a row
+if (secretWarsOpen()) endIntro();
+else playIntro();

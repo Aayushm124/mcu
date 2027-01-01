@@ -1,3 +1,4 @@
+import { insideApp } from '../lib/arrival.js';
 import { $, formatDate, today } from '../lib/utils.js';
 import { DATA } from '../lib/data.js';
 import {
@@ -67,6 +68,7 @@ async function askToSignIn() {
 
     function google() {
       const problem = h('p', { class: 'th-problem', role: 'alert' });
+      if (insideApp) return elsewhere(problem);
       const place = h('div', { class: 'th-google' }, h('span', {}, 'Loading Google…'));
       box.replaceChildren(
         heading('Sign in to join'),
@@ -101,6 +103,30 @@ async function askToSignIn() {
         place.replaceChildren();
         problem.textContent = 'Google did not load. An ad blocker can cause this.';
       });
+    }
+
+    /** Google turns people away inside Instagram and other apps, so say so before they try. */
+    function elsewhere(problem) {
+      box.replaceChildren(
+        heading('Open this in your browser'),
+        h(
+          'p',
+          {},
+          'You are inside an app right now, and Google does not let people sign in there. Open the menu of this window, choose to open it in your browser, and sign in there. Already wrote something? Copy it first.',
+        ),
+        h(
+          'p',
+          { class: 'th-other-way' },
+          'In your browser already? ',
+          button('Sign in with Google', () => goToGoogle().catch(() => (problem.textContent = reasonFor()))),
+        ),
+        problem,
+        h(
+          'div',
+          { class: 'th-row' },
+          button('Not now', () => box.close()),
+        ),
+      );
     }
 
     async function next() {

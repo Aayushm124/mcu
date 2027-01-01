@@ -52,3 +52,25 @@
   overflow-wrap: anywhere;
   line-height: 1.1;
 }
+
+/* the way to the globe, for people who saw it somewhere and landed on the home page */
+.to-planet {
+  margin-top: 16px;
+  padding: 10px 16px;
+  border: 1px solid #2f6b4a;
+  border-radius: 4px;
+  background: #0d1a14;
+  color: #cfe3d7;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.to-planet b {
+  color: #6fe0a0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.to-planet:hover,
+.to-planet:focus-visible {
+  border-color: #6fe0a0;
+}
