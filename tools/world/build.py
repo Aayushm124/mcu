@@ -10,7 +10,7 @@ How a land looks is in lands.py, the golden wall in shield.py. The site reads th
 import sys,time; from base import *
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'; N=int(sys.argv[1]); OUT=sys.argv[2]
-BOX,CYL,CONE,DOME,GABLE,PYR,RING,TAPER,CONIFER,TREE,PALM,DEAD,FERN,ROCK,SPIKE,TCYL,BALL=range(17)
+BOX,CYL,CONE,DOME,GABLE,PYR,RING,TAPER,CONIFER,TREE,PALM,DEAD,FERN,ROCK,SPIKE,TCYL,BALL,ZOMBIE=range(18)
 ids=np.load(HERE+'map.npz')['ids']; P,T=geodesic(N)
 warp=np.stack([fbm(P*1.0+s,9,3) for s in(0,31,67)],1)*.022
 tc=unit(P[T].mean(1)); tw=unit((P+warp)[T].mean(1)); tid=lookup(ids,tw)
@@ -129,13 +129,13 @@ V=[];NN=[];CC=[];AU=[];F=[];o=0;fo=0;I=[];parts=[]
 def order(f): f=np.roll(f,0,1); return f[np.argsort(f.min(1),kind='stable')]
 for k in range(1,41):
     L=make(k); build(L); v,n,c,a,top,side,m=finish(L); q=unit(v[:L.n]); area=.5*np.linalg.norm(np.cross(q[top[:,1]]-q[top[:,0]],q[top[:,2]]-q[top[:,0]]),axis=1).sum()
-    ins=[i for i in L.inst if THIN==1 or i[0] not in(CONIFER,TREE,PALM,DEAD,FERN,ROCK) or L.rng.random()<THIN]
+    ins=[i for i in L.inst if THIN==1 or i[0] not in(CONIFER,TREE,PALM,DEAD,FERN,ROCK,ZOMBIE) or L.rng.random()<THIN]
     hi=max([np.linalg.norm(i[1])+i[4][2] for i in ins]+[np.linalg.norm(v,axis=1).max()])
     tall=max([0]+[np.linalg.norm(i[1])+i[4][2]-L.lvl-np.median(L.h[L.r<.05]) for i in ins if unit(i[1])@L.a>.9985])
     parts.append(dict(tall=round(float(tall),3),k=k,a=L.a.round(4).tolist(),c=L.c.round(4).tolist(),area=round(float(area),4),lvl=round(float(L.lvl+np.median(L.h[L.r<.05])),4),ang=round(float(np.arccos((q@L.c).min())),3),top=round(float(hi),3),v=[o,len(v)],t=[fo,len(top)],s=[fo+len(top),len(side)],rim=[o+L.n,m]))
     V.append(v);NN.append(n);CC.append(c);AU.append(a);F+=[order(top)+o,order(side)+o];o+=len(v);fo+=len(top)+len(side); I+=[(i[7] if len(i)==8 else k,)+i[:7] for i in ins]
 exec(open(HERE+'shield.py').read()); parts.append(L41)
-I.sort(key=lambda i:(i[1],i[0])); inst=np.array([np.concatenate([p,quat(u,y),s,np.clip(c,0,1),[g]]) for _,t,p,u,y,s,c,g in I]); T_=np.array([i[1] for i in I]);K_=np.array([i[0] for i in I]); cnt=[[int(((T_==t)&(K_==k)).sum()) for k in range(54)] for t in range(17)]
+I.sort(key=lambda i:(i[1],i[0])); inst=np.array([np.concatenate([p,quat(u,y),s,np.clip(c,0,1),[g]]) for _,t,p,u,y,s,c,g in I]); T_=np.array([i[1] for i in I]);K_=np.array([i[0] for i in I]); cnt=[[int(((T_==t)&(K_==k)).sum()) for k in range(54)] for t in range(18)]
 V,NN,CC,AU,F=[np.vstack(x) for x in(V,NN,CC,AU,F)]
 srgb=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.clip(c,1e-9,1)**(1/2.4)-.055)
 assert np.abs(inst[:,:3]).max()<1.6 and inst[:,7:10].max()<=.4
