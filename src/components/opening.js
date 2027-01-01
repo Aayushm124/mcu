@@ -637,7 +637,6 @@ export function playOpening({ context, prepare, progress, landing }) {
     <div class="sw-spark" aria-hidden="true"></div>
     <p class="opening-words">The multiverse has collapsed. All hail. All hail God Emperor Doom.</p>
     <p class="opening-wait" role="status"></p>
-    <p class="sw-mark" aria-hidden="true">mcu-nu.vercel.app</p>
     <div class="opening-keys">
       <button type="button" data-do="sound" hidden></button>
       <button type="button" data-do="skip">Skip</button>
