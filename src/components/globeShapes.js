@@ -135,6 +135,33 @@ function shapes(near) {
     faceted(bend(loose(cone(0.5, 1, 0, near ? 6 : 4)), (v) => (v.x += v.z * v.z * 0.45))),
     tube(0.32, 0.5, 1, 0, round),
     upright(new THREE.SphereGeometry(0.5, near ? 14 : 8, near ? 10 : 6)).translate(0, 0, 0.5),
+    // zombie: hunched shambling figure facing +y, tattered dark clothes + pale rotting head & reaching arms
+    (() => {
+      const rags = (g) => painted(g, 0.42, 0.38, 0.35);
+      const skin = (g) => plain(g);
+      return faceted(
+        mergeGeometries(
+          near
+            ? [
+                // Shambling legs (one stepping forward along +y)
+                rags(new THREE.BoxGeometry(0.14, 0.16, 0.38).rotateX(0.14).translate(-0.11, 0.04, 0.19)),
+                rags(new THREE.BoxGeometry(0.14, 0.16, 0.38).rotateX(-0.16).translate(0.11, -0.05, 0.19)),
+                // Hunched torso leaning forward toward +y
+                rags(new THREE.BoxGeometry(0.34, 0.2, 0.36).rotateX(-0.22).translate(0, 0.05, 0.54)),
+                // Tilted rotting head
+                skin(ball(0.135, 0.02, 0.14, 0.85, 0)),
+                // Two outstretched reaching zombie arms (asymmetric for organic silhouette)
+                skin(new THREE.BoxGeometry(0.1, 0.42, 0.1).rotateX(0.18).translate(-0.22, 0.26, 0.67)),
+                skin(new THREE.BoxGeometry(0.1, 0.4, 0.1).rotateX(0.06).translate(0.22, 0.24, 0.62)),
+              ]
+            : [
+                rags(new THREE.BoxGeometry(0.34, 0.24, 0.68).rotateX(-0.15).translate(0, 0.03, 0.34)),
+                skin(ball(0.14, 0, 0.12, 0.84, 0)),
+                skin(new THREE.BoxGeometry(0.46, 0.36, 0.11).translate(0, 0.24, 0.64)),
+              ],
+        ),
+      );
+    })(),
   ].map((g) => (g.attributes.color ? g : plain(g)));
 }
 

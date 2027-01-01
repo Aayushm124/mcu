@@ -178,7 +178,7 @@ def build(L):
         for a,b,g in ring(9,.05): put(L,SPIKE,a,b,-.004,(.018,.018,.10),'#1a0f0f',g+3.14)
         put(L,BALL,0,0,.03,.03,'#ff7a2e',0,1.5)
     elif k==38: # The Deadlands
-        prep(L,-.015,hills(L,.03,6),['#3a4030','#505840','#6a6e4c'],'#46443a',sea=.002,wetcol='#4a5a30'); city(L,.022,.01,.06,['#6c6a5c','#58564a','#7c7866'],win=-.03,fill=.42,core=.2,jit=.35); scatter(L,DEAD,.0155,.028,['#3a332a','#4c4234','#2f2a24'],.8); scatter(L,BOX,.02,.006,['#8c8a7c'],.6); scatter(L,ROCK,.03,.012,['#5c5a4e'],1.6)
+        prep(L,-.015,hills(L,.03,6),['#3a4030','#505840','#6a6e4c'],'#46443a',sea=.002,wetcol='#4a5a30'); city(L,.022,.01,.06,['#6c6a5c','#58564a','#7c7866'],win=-.03,fill=.42,core=.2,jit=.35); scatter(L,DEAD,.0155,.028,['#3a332a','#4c4234','#2f2a24'],.8); scatter(L,BOX,.02,.006,['#8c8a7c'],.6); scatter(L,ROCK,.03,.012,['#5c5a4e'],1.6); zombies(L)
     elif k==39: # Perfection
         pl=((np.floor(L.x/.03)+np.floor(L.y/.03))%2)*.004; prep(L,.0,pl+.004,['#8a939c','#a9b2ba','#bcc4ca'],'#6d757d'); ln=np.minimum((L.x/.03)%1,(L.y/.03)%1)<.12; paint(L,ln,'#3c444c',.7); city(L,.03,.012,.07,['#c9d0d6','#b4bcc4'],r0=.045,rot=0,win=-.2,jit=0,core=.22,street=0,asp=.62,fill=.9); L.keep[:]=0
         put(L,CONE,0,0,0,(.05,.05,.26),'#dfe5ea'); [put(L,RING,0,0,z,(s,s,s),'#ff4030',0,1.8) for z,s in((.03,.075),(.075,.058),(.12,.042))]
@@ -196,3 +196,4 @@ def build(L):
 
 exec(open(HERE+'doomstadt.py').read())
 exec(open(HERE+'hydra.py').read())
+exec(open(HERE+'zombies.py').read())
