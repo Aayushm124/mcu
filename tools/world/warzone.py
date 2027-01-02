@@ -25,12 +25,11 @@ def warzone(L):
     for k in tops:
         r = R.random(); w, d, h = k[4]
         if r < .62: L.inst.append((BOX, k[1] + k[2] * h, k[2], k[3], (w * 1.06, d * 1.06, .0026), hexc(['#d9a02f', '#b5301f', '#3b4652', '#d9a02f', '#8d2a20'][int(r * 97) % 5]), 0))
-        if r < .10 and h > .03: L.inst.append((CONE, k[1] + k[2] * (h + .002), k[2], 0, (.0035, .0035, .022), hexc('#e8ecef'), 0))
     scatter(L, TREE, .0125, .0125, ['#4f7d3c', '#5e8f45'], .95, mask=lambda i: (s[i] > .088) & (np.abs(np.hypot(L.x[i] - .075, L.y[i] + .005) - .038) < .006)); scatter(L, TREE, .030, .0125, ['#4f7d3c', '#5e8f45'], .9, mask=lambda i: s[i] > .088)
     z = L.lvl + np.median(L.h[iron > .9]); tx, ty = .075, -.005; p = lambda ty_, zz, sz, c, g=0, yw=.56: put(L, ty_, tx, ty, zz, sz, c, yw, g, base=z)
     p(BOX, -.004, (.062, .062, .012), '#b9c2ca'); p(TAPER, .006, (.044, .044, .120), '#dfe3e6', -.62); p(BOX, .124, (.022, .022, .040), '#ccd3d9', -.62)
     for q, w in ((.046, .046), (.088, .037), (.126, .030)): p(BOX, q, (w, w, .0042), '#ffb33a', 1.25)
-    p(CYL, .164, (.040, .040, .005), '#e6eaed'); p(BALL, .176, (.014, .014, .014), '#ff4a2e', 2.2); p(CONE, .176, (.005, .005, .045), '#f4f6f7')
+    p(CYL, .164, (.040, .040, .005), '#e6eaed'); p(BALL, .176, (.014, .014, .014), '#ff4a2e', 2.2);
     # ---- the line between: a wall with red eyes in the east, bonfires and blue lamps in the west
     edge = lambda d, k: [(cx + ux * d - uy * k, cy + uy * d + ux * k) for _ in (0,)][0]
     def onland(x, y, want, tol=.008):                    # follow the bends of the canyon
