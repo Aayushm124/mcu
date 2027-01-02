@@ -1,7 +1,7 @@
 # The Warzone: one country torn in two. East of the Divide is the Iron, bright, tidy and watched.
 # West is the Blue, bigger, greener and poor. Between them: a canyon, dead ground, and a great arch that no longer meets.
 def warzone(L):
-    R = L.rng; ux, uy = .848, .530                       # across the canyon, from the Blue to the Iron
+    L.look = unit(L.a - .078 * L.e1 - .050 * L.e2); R = L.rng; ux, uy = .848, .530                       # across the canyon, from the Blue to the Iron
     cx, cy = -.105, -.045; X, Y = L.x - cx, L.y - cy
     t = -X * uy + Y * ux                                 # along the canyon
     s = X * ux + Y * uy + .014 * np.sin(t * 31) + .020 * fbm(L.p + 5, 11, 3)
@@ -20,7 +20,13 @@ def warzone(L):
     paint(L, np.abs(s) < .052, '#2e2824', .62); paint(L, np.abs(s) < .016, '#0c0b0b', .94)
     HALL = (-.188, -.168); near = np.hypot(L.x - HALL[0], L.y - HALL[1]); paint(L, near < .046, '#8f7a52', .8); south = lambda i: (s[i] < -.080) & (near[i] > .050)
     # ---- the Iron: straight streets, steel and glass, a lit wall along the canyon
-    city(L, .0195, .014, .085, ['#dfe4e8', '#c2cbd3', '#aab6c1', '#eef0ee'], rot=.56, win=-.6, core=.16, fill=.97, jit=.03, mask=lambda i: (s[i] > .088) & (np.hypot(L.x[i] - .075, L.y[i] + .005) > .040), kinds=(BOX, BOX, TAPER))
+    c0 = len(L.inst); city(L, .0195, .014, .085, ['#c3cbd2', '#9fabb6', '#8593a1', '#d6d6ce', '#b0a894'], rot=.56, win=-.5, core=.16, fill=.97, jit=.03, mask=lambda i: (s[i] > .088) & (np.hypot(L.x[i] - .075, L.y[i] + .005) > .040), kinds=(BOX, BOX, TAPER))
+    tops = [k for k in L.inst[c0:] if k[0] == BOX]
+    for k in tops:
+        r = R.random(); w, d, h = k[4]
+        if r < .62: L.inst.append((BOX, k[1] + k[2] * h, k[2], k[3], (w * 1.06, d * 1.06, .0026), hexc(['#d9a02f', '#b5301f', '#3b4652', '#d9a02f', '#8d2a20'][int(r * 97) % 5]), 0))
+        if r < .10 and h > .03: L.inst.append((CONE, k[1] + k[2] * (h + .002), k[2], 0, (.0035, .0035, .022), hexc('#e8ecef'), 0))
+    scatter(L, TREE, .0125, .0125, ['#4f7d3c', '#5e8f45'], .95, mask=lambda i: (s[i] > .088) & (np.abs(np.hypot(L.x[i] - .075, L.y[i] + .005) - .038) < .006)); scatter(L, TREE, .030, .0125, ['#4f7d3c', '#5e8f45'], .9, mask=lambda i: s[i] > .088)
     z = L.lvl + np.median(L.h[iron > .9]); tx, ty = .075, -.005; p = lambda ty_, zz, sz, c, g=0, yw=.56: put(L, ty_, tx, ty, zz, sz, c, yw, g, base=z)
     p(BOX, -.004, (.062, .062, .012), '#b9c2ca'); p(TAPER, .006, (.044, .044, .120), '#dfe3e6', -.62); p(BOX, .124, (.022, .022, .040), '#ccd3d9', -.62)
     for q, w in ((.046, .046), (.088, .037), (.126, .030)): p(BOX, q, (w, w, .0042), '#ffb33a', 1.25)
@@ -55,9 +61,10 @@ def warzone(L):
     # ---- the arch: both halves still stand, each on its own side, and they do not touch
     o = unit(L.a + cx * L.e1 + cy * L.e2); U = ux * L.e1 + uy * L.e2; U = unit(U - o * (U @ o)); foot = L.lvl + .016
     span, top = .098, .205; cat = lambda v: top * (1 - (np.cosh(2.9 * v) - 1) / (np.cosh(2.9) - 1))
-    for side, cut, lean in ((-1, .20, -.006), (1, .30, .004)):
-        v = np.linspace(1, cut, 17); P = [o * (foot + cat(a) - .012 * (a == 1)) + U * side * (span * a + lean * (1 - a)) for a in v]
-        for j in range(16):
-            d = P[j + 1] - P[j]; n = np.linalg.norm(d); w = .0165 - .0070 * j / 15; soot = .55 if j > 13 else 1
-            L.inst.append((BOX, P[j] - d / n * .006, d / n, 0, (w, w, n + .0135), hexc('#e3e9ee') * soot, 0))
-        L.inst.append((BALL, P[-1] + d / n * .0085, unit(d), 0, (.0115, .0115, .0115), hexc('#4aa8ff' if side < 0 else '#ff4a2e'), 2.4))
+    for side, cut, lean in ((-1, .30, -.006), (1, .40, .004)):
+        N = 46; v = np.linspace(1, cut, N + 1); P = [o * (foot + cat(a) - .012 * (a == 1)) + U * side * (span * a + lean * (1 - a)) for a in v]
+        for j in range(N):
+            d = P[j + 1] - P[j]; n = np.linalg.norm(d); w = .0185 - .0080 * j / N; soot = 1 - .62 * max(0, (j - N + 9) / 9)
+            L.inst.append((CYL, P[j] - d / n * .002, d / n, 0, (w, w, n + .004), hexc('#dfe6ec') * soot, 0))
+        for g, e in ((.009, 0), (.004, .5)): L.inst.append((BOX, P[-1] - d / n * .004, unit(d / n + U * side * (e - .25)), e * 3, (w * .42, w * .42, .010 + g), hexc('#4b4a48'), 0))
+        L.inst.append((BALL, P[-1] + d / n * .013, d / n, 0, (.0115, .0115, .0115), hexc('#4aa8ff' if side < 0 else '#ff4a2e'), 2.4))
